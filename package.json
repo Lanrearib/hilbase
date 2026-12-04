@@ -1,0 +1,19 @@
+{
+  "name": "trailnote",
+  "version": "0.1.0",
+  "description": "Hilbase keeps the trail of how your thinking on a decision changed: the options, what happened, and what you dropped and why. Web app, hosted server and a Claude connection. No dependencies.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --watch --serve",
+    "start": "node scripts/build.mjs && node server/server.mjs",
+    "serve": "node server/server.mjs",
+    "check": "node scripts/check.mjs",
+    "pull": "node scripts/pull.mjs",
+    "test": "node --test --test-timeout=60000 \"tests/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "MIT"
+}

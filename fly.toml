@@ -1,0 +1,44 @@
+# Hilbase on Fly.io. One machine only: the database is a SQLite file on the volume below,
+# and live updates and sign-in limits are kept in that one process.
+# Set up for a small closed test: the machine sleeps when nobody is using it and wakes on the next
+# request; instant updates are off so an open tab does not keep it awake (pages catch up on focus).
+# For a public launch: auto_stop_machines = "off", min_machines_running = 1, and drop TRAILNOTE_LIVE.
+# First time: see docs/DEPLOY.md. After that: fly deploy
+app = "trailnote"
+primary_region = "lhr"
+kill_signal = "SIGINT"
+kill_timeout = 10          # seconds the server gets to finish requests before the machine stops
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8787"
+  TRAILNOTE_DB = "/data/trailnote.db"
+  TRAILNOTE_SECURE = "1"
+  TRAILNOTE_LIVE = "0"
+
+[[mounts]]
+  source = "trailnote_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  auto_stop_machines = "stop"    # sleep when idle (closed test); see the note at the top
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/"
+
+[deploy]
+  strategy = "immediate"         # never two machines writing one database
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

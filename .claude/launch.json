@@ -1,0 +1,25 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/build.mjs",
+        "--watch",
+        "--serve"
+      ],
+      "port": 5174
+    },
+    {
+      "name": "trailnote",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "TRAILNOTE_ADMINS=me@trailnote.local",
+        "node",
+        "server/server.mjs"
+      ],
+      "port": 8787
+    }
+  ]
+}

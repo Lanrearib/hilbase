@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237b68ee'/%3E%3Cstop offset='1' stop-color='%235b47d6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cg fill='white'%3E%3Ccircle cx='9' cy='24' r='2.5' opacity='.6'/%3E%3Ccircle cx='14' cy='16' r='2.7' opacity='.8'/%3E%3Ccircle cx='22.5' cy='9.5' r='3.9'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Sign in · Hilbase</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--design-system-->
+<style>
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:var(--space-7) var(--space-5);background:var(--bg)}
+.box{display:flex;flex-direction:column;align-items:center;gap:var(--space-5);width:min(400px,100%)}
+.tn-auth{width:100%}
+.err{margin:0}
+#note,#agree{font:var(--type-caption);color:var(--muted)}
+#agree{margin:var(--space-3) 0 0}
+#pwrow .tn-field__label{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-4)}
+.forgot{font:var(--type-ui-regular)}
+</style>
+</head>
+<body class="tn">
+<div class="box">
+  <a class="tn-brand" href="/"><span class="tn-logo" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><g fill="currentColor" stroke="none"><circle cx="2.6" cy="11.7" r="1.25" opacity=".55"/><circle cx="4.9" cy="8.6" r="1.45" opacity=".72"/><circle cx="7.6" cy="6" r="1.65" opacity=".88"/><circle cx="11.1" cy="3.6" r="2.35"/></g></svg></span>Hilbase</a>
+  <form class="tn-auth" id="f" novalidate>
+    <h1 class="tn-auth__title" id="title">Sign in</h1>
+    <p class="tn-auth__text" id="blurb">Welcome back. Your trails are where you left them.</p>
+    <div class="err tn-banner tn-banner--danger" id="err" role="alert" hidden></div>
+    <label class="tn-field" id="emailrow"><span class="tn-field__label">Email</span><input class="tn-input tn-input--lg" type="email" id="email" name="email" autocomplete="email" required autofocus></label>
+    <label class="tn-field" id="pwrow"><span class="tn-field__label"><span id="pwlabel">Password</span><!--forgot--></span><input class="tn-input tn-input--lg" type="password" id="password" name="password" required></label>
+    <button class="tn-btn tn-btn--lg tn-btn--primary tn-btn--block" type="submit" id="go">Sign in</button>
+    <p id="note" hidden>At least 10 characters.</p>
+    <p id="agree" hidden>By creating an account you agree to the <a class="tn-link" href="/terms">Terms</a> and <a class="tn-link" href="/privacy">Privacy</a> notice.</p>
+  </form>
+  <p class="tn-auth__note" id="alt">New here? <a class="tn-link" href="/signup">Create an account</a></p>
+  <!--request-invite-->
+</div>
+<script>
+(function(){
+  var here = location.pathname.replace(/\/+$/, ''), up = here === '/signup';
+  var f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go'), pw = document.getElementById('password');
+  var title = document.getElementById('title'), blurb = document.getElementById('blurb'), alt = document.getElementById('alt');
+  var rq0 = document.getElementById('reqnote'); if (rq0 && (here === '/forgot' || here === '/reset')) rq0.hidden = true;
+  function post(url, body){ return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) })
+    .then(function(r){ return r.json().then(function(j){ return { ok: r.ok, status: r.status, j: j }; }, function(){ return { ok: false, status: r.status, j: {} }; }); }); }
+  function fail(x){ err.textContent = (x && x.j && x.j.error) || 'Could not reach Hilbase. Check your connection and try again.'; err.hidden = false; go.disabled = false; }
+  /* forgotten password: ask for the email, then say to check it (the same words whether or not there is an account) */
+  if (here === '/forgot') {
+    document.title = 'Reset your password · Hilbase';
+    title.textContent = 'Reset your password'; blurb.textContent = 'Enter the email you signed up with. We will send a link to set a new password.';
+    document.getElementById('pwrow').remove(); go.textContent = 'Send the link';
+    alt.innerHTML = 'Remembered it? <a class="tn-link" href="/signin">Sign in</a>';
+    f.addEventListener('submit', function(e){
+      e.preventDefault(); err.hidden = true; go.disabled = true;
+      var email = document.getElementById('email').value;
+      post('/api/forgot', { email: email }).then(function(x){
+        if (!x.ok) return fail(x);
+        title.textContent = 'Check your email';
+        blurb.textContent = 'If there is a Hilbase account for ' + email + ', a link to set a new password is on its way. It works once, for one hour. Nothing there? Check your spam folder, or try again in a minute.';
+        document.getElementById('emailrow').hidden = true; go.hidden = true;
+      }, fail);
+    });
+    return;
+  }
+  /* the link from the email: set a new password, which signs you in; the token leaves the address bar at once */
+  if (here === '/reset') {
+    var tm = /[?&]token=([\w-]{20,64})/.exec(location.search), token = tm ? tm[1] : '';
+    if (history.replaceState) history.replaceState(null, '', '/reset');
+    document.title = 'Set a new password · Hilbase';
+    title.textContent = 'Set a new password'; blurb.textContent = 'Choose a new password for your account. You will be signed out everywhere else.';
+    document.getElementById('emailrow').remove(); document.getElementById('pwlabel').textContent = 'New password';
+    var fg = document.querySelector('.forgot'); if (fg) fg.remove();
+    pw.autocomplete = 'new-password'; pw.minLength = 10; pw.autofocus = true; pw.focus();
+    document.getElementById('note').hidden = false; go.textContent = 'Save and sign in';
+    alt.innerHTML = '<a class="tn-link" href="/signin">Back to sign in</a>';
+    function gone(){ title.textContent = 'This link no longer works'; blurb.innerHTML = 'Reset links work once, for one hour. <a class="tn-link" href="/forgot">Ask for a new one</a>.'; f.querySelectorAll('.tn-field, button, #note').forEach(function(n){ n.hidden = true; }); }
+    if (!token) gone(); else fetch('/api/reset?token=' + token).then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) gone(); }, function(){});
+    f.addEventListener('submit', function(e){
+      e.preventDefault(); err.hidden = true; go.disabled = true;
+      post('/api/reset', { token: token, password: pw.value }).then(function(x){ if (x.ok) { location.href = '/app'; return; } if (x.status === 410) gone(); else fail(x); }, fail);
+    });
+    return;
+  }
+  /* arriving from an invite link: say what they are joining, keep the invite when switching between sign in and sign up, and join after */
+  var jm = /[?&]join=([\w-]{10,64})(?:&|$)/.exec(location.search), join = jm ? jm[1] : null, q = join ? '?join=' + join : '';
+  /* arriving from Claude's sign-in: go back to the allow page after, and keep it when switching between sign in and sign up */
+  var nm = /[?&]next=([^&]*)/.exec(location.search), next = nm ? decodeURIComponent(nm[1]) : '';
+  if (!/^\/oauth\/authorize\?/.test(next)) next = '';
+  if (next && !join) q = '?next=' + encodeURIComponent(next);
+  /* arriving from an invite link: always the sign-up form, saying who sent it; the link goes with the sign-up */
+  var im = /[?&]invite=([\w-]{10,64})(?:&|$)/.exec(location.search), invite = im ? im[1] : null;
+  if (invite && !up) { location.replace('/signup?invite=' + invite); return; }
+  var rq = document.getElementById('reqnote'); if (rq && (invite || join)) rq.hidden = true;
+  if (up) {
+    var fg2 = document.querySelector('.forgot'); if (fg2) fg2.remove();
+    document.title = 'Create an account · Hilbase';
+    document.getElementById('title').textContent = 'Create your account';
+    document.getElementById('blurb').textContent = 'Free during the beta. Your trails are saved to your account and open on any device.';
+    go.textContent = 'Create account';
+    document.getElementById('note').hidden = false; document.getElementById('agree').hidden = false;
+    document.getElementById('alt').innerHTML = 'Already have an account? <a class="tn-link" href="/signin' + q + '">Sign in</a>';
+    pw.autocomplete = 'new-password'; pw.minLength = 10;
+  } else { pw.autocomplete = 'current-password'; if (join || next) document.querySelector('#alt a').href = '/signup' + q; }
+  if (next && !join) document.getElementById('blurb').textContent = up ? 'Create an account, then allow Claude to use your trails.' : 'Sign in to connect Claude to your trails.';
+  if (invite) fetch('/api/signup-invite/' + invite).then(function(r){ return r.ok ? r.json() : null; }).then(function(i){
+    var b = document.getElementById('blurb');
+    if (!i) { document.getElementById('title').textContent = 'This invite link no longer works'; b.textContent = 'It has been used or has expired. Ask the person who sent it for a new one. If you already have an account, sign in.'; return; }
+    document.getElementById('title').textContent = i.from + ' invited you to Hilbase';
+    b.textContent = 'Create your account: an email and a password are all it takes. Free during the beta.';
+  }, function(){});
+  if (join) fetch('/api/invite/' + join).then(function(r){ return r.ok ? r.json() : null; }).then(function(i){
+    var b = document.getElementById('blurb');
+    if (!i) {   /* the invite is gone: say so plainly first, and still let them in */
+      document.getElementById('title').textContent = 'This invite link no longer works';
+      b.textContent = 'Whoever shared it has turned it off or made a new one. Ask them for the new link. You can still ' + (up ? 'create an account.' : 'sign in.');
+      return;
+    }
+    b.textContent = i.owner + ' invited you to “' + i.title + '”, to ' + (i.role === 'viewer' ? 'read' : 'edit') + '. ' + (up ? 'Create an account to join, or sign in if you have one.' : 'Sign in to join.');
+  }, function(){});
+  f.addEventListener('submit', function(e){
+    e.preventDefault(); err.hidden = true; go.disabled = true;
+    fetch(up ? '/api/signup' : '/api/signin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+      body: JSON.stringify({ email: document.getElementById('email').value, password: pw.value, invite: up && invite ? invite : undefined }) })
+      .then(function(r){ return r.json().then(function(j){ return { ok: r.ok, status: r.status, j: j }; }, function(){ return { ok: false, status: r.status, j: {} }; }); })
+      .then(function(x){
+        if (x.ok) { location.href = join ? '/join/' + join : next || (up ? '/app?welcome=1' : '/app'); return; }
+        err.textContent = x.j.error || 'That did not work. Try again.'; err.hidden = false; go.disabled = false;
+        if (x.status === 403 && up && document.getElementById('reqnote')) { err.appendChild(document.createTextNode(' ')); var a = document.createElement('a'); a.className = 'tn-link'; a.href = '/request?email=' + encodeURIComponent(document.getElementById('email').value); a.textContent = 'Request an invite'; err.appendChild(a); }
+      }, function(){ err.textContent = 'Could not reach Hilbase. Check your connection and try again.'; err.hidden = false; go.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

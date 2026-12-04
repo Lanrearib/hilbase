@@ -1,0 +1,112 @@
+{
+  "id": "example",
+  "title": "Example: a PhD application",
+  "here": "e12",
+  "lanes": [
+    { "id": "supervisor", "name": "Supervisor", "color": "#1090E0" },
+    { "id": "scope", "name": "Scope", "color": "#A875FF" },
+    { "id": "design", "name": "Design", "color": "#0AC2B0" }
+  ],
+  "nodes": [
+    {
+      "id": "e1", "parent": null, "kind": "decision", "status": "done",
+      "title": "Emailed a potential supervisor",
+      "decision": "Approach one supervisor with a single research question: can the design of food-delivery apps nudge people toward healthier orders?",
+      "reason": "Her recent review ends by calling for exactly this kind of study, and I had seen the problem first-hand while working on a delivery app.",
+      "outcome": "She replied within a week and encouraged a formal application with a short proposal.",
+      "lane": "supervisor", "date": "2026-09-14"
+    },
+    {
+      "id": "e2", "parent": "e1", "kind": "decision", "status": "done",
+      "title": "Was upfront about my background",
+      "decision": "Say plainly that my degree is in design, with applied methods rather than formal psychology training.",
+      "reason": "Better she hears it from me now than finds it in the transcript later.",
+      "outcome": "She asked for a writing sample and the conversation continued.",
+      "date": "2026-09-14"
+    },
+    {
+      "id": "e3", "parent": "e1", "kind": "idea", "status": "done",
+      "title": "First idea: compare three countries",
+      "decision": "Run the same study in three countries to show the effect is not local.",
+      "reason": "It sounded more ambitious, and I assumed ambition was what a proposal needed.",
+      "outcome": "Replaced after the reading showed how hard recruitment would be.",
+      "lane": "scope", "date": "2026-09-25", "replacedBy": "e8"
+    },
+    {
+      "id": "e4", "parent": "e3", "kind": "idea", "status": "ended",
+      "title": "Eye-tracking for every participant",
+      "decision": "Bring every participant into a lab and record where they look.",
+      "reason": "The studies I admired all used it.",
+      "outcome": "Dropped. It would have limited the sample to people near one lab.",
+      "lane": "design", "date": "2026-09-25"
+    },
+    {
+      "id": "e5", "parent": "e1", "kind": "event", "status": "turning",
+      "title": "Supervisor's feedback on the proposal",
+      "decision": "She called it a good start and asked three things: a clearer design, a realistic sample, and a reason for each country.",
+      "reason": "",
+      "outcome": "I stopped polishing the old plan and went back to the literature.",
+      "lane": "supervisor", "date": "2026-10-15"
+    },
+    {
+      "id": "e6", "parent": "e5", "kind": "task", "status": "done",
+      "title": "Read three similar studies",
+      "decision": "Read the three closest studies end to end and compare their designs in one table.",
+      "reason": "I was guessing at how this kind of study is normally run.",
+      "outcome": "Two findings and one question came out of it.",
+      "lane": "scope", "date": "2026-10-17"
+    },
+    {
+      "id": "e7", "parent": "e6", "kind": "finding", "status": "done",
+      "title": "Online studies lose a third of participants",
+      "decision": "All three studies lost about a third of their participants between sign-up and completion.",
+      "reason": "It came from their limitations sections, which I had skipped the first time.",
+      "outcome": "Three countries would need three times the recruitment for a result one country could give.",
+      "date": "2026-10-18"
+    },
+    {
+      "id": "e8", "parent": "e7", "kind": "decision", "status": "done",
+      "title": "Narrowed to one country",
+      "decision": "Study one country well, and name the others as future work.",
+      "reason": "A finished small study beats an unfinished large one.",
+      "outcome": "The proposal got shorter and the timeline became believable.",
+      "date": "2026-10-19"
+    },
+    {
+      "id": "e9", "parent": "e6", "kind": "question", "status": "done",
+      "title": "Can I measure attention without eye-tracking?",
+      "decision": "Is there an accepted way to measure what people notice that works on their own phone?",
+      "reason": "Eye-tracking was the only thing tying the study to a lab.",
+      "outcome": "Yes. Two of the three studies used timed find-it tasks instead.",
+      "lane": "design", "date": "2026-10-19"
+    },
+    {
+      "id": "e10", "parent": "e9", "kind": "decision", "status": "done",
+      "title": "Measure findability with timed tasks",
+      "decision": "Ask each participant to find the healthier option and record how long it takes.",
+      "reason": "It runs on any phone, so recruitment is no longer limited by location.",
+      "outcome": "",
+      "date": "2026-10-20"
+    },
+    {
+      "id": "e11", "parent": "e10", "kind": "question", "status": "open",
+      "title": "How many participants do I need?",
+      "decision": "What sample gives a fair chance of detecting the effect, allowing for a third dropping out?",
+      "reason": "",
+      "outcome": "",
+      "date": "2026-10-24"
+    },
+    {
+      "id": "e12", "parent": "e5", "kind": "task", "status": "open",
+      "title": "Send the revised draft",
+      "decision": "Send the new proposal with a short before-and-after summary of what changed and why.",
+      "reason": "She should not have to hunt for the changes.",
+      "outcome": "",
+      "date": "2026-11-06"
+    }
+  ],
+  "links": [
+    { "from": "e7", "to": "e3", "note": "This finding is why the three-country plan was replaced." },
+    { "from": "e9", "to": "e4", "note": "The answer made lab eye-tracking unnecessary." }
+  ]
+}

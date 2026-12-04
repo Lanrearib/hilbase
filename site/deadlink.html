@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237b68ee'/%3E%3Cstop offset='1' stop-color='%235b47d6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cg fill='white'%3E%3Ccircle cx='9' cy='24' r='2.5' opacity='.6'/%3E%3Ccircle cx='14' cy='16' r='2.7' opacity='.8'/%3E%3Ccircle cx='22.5' cy='9.5' r='3.9'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Invite link no longer works · Hilbase</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--design-system-->
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:var(--space-7) var(--space-5);background:var(--bg)}
+.box{display:flex;flex-direction:column;align-items:center;gap:var(--space-5);width:min(420px,100%)}
+.tn-auth{width:100%}
+.tn-auth__title{font:var(--type-title-lg);letter-spacing:var(--type-title-lg-ls)}
+.go{display:flex;flex-wrap:wrap;gap:var(--space-3)}
+</style>
+</head>
+<body class="tn">
+<div class="box">
+  <a class="tn-brand" href="/"><span class="tn-logo" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><g fill="currentColor" stroke="none"><circle cx="2.6" cy="11.7" r="1.25" opacity=".55"/><circle cx="4.9" cy="8.6" r="1.45" opacity=".72"/><circle cx="7.6" cy="6" r="1.65" opacity=".88"/><circle cx="11.1" cy="3.6" r="2.35"/></g></svg></span>Hilbase</a>
+  <main class="tn-auth">
+    <h1 class="tn-auth__title">This invite link no longer works</h1>
+    <p class="tn-auth__text">Whoever shared it has turned it off or made a new one. Ask them to send you the new link, or to add you by email.</p>
+    <div class="go"><a class="tn-btn tn-btn--lg tn-btn--primary" href="/app">Go to your trails</a><button class="tn-btn tn-btn--lg" type="button" id="other">Use another account</button></div>
+  </main>
+</div>
+<script>
+document.getElementById('other').addEventListener('click', function(){
+  fetch('/api/signout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: '{}' })
+    .then(function(){ location.href = '/signin'; }, function(){ location.href = '/signin'; });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stop your AI agent retrying rejected approaches · Hilbase</title>
+<meta name="description" content="Claude Code, Cursor and Codex forget what failed. Log each dropped approach with its reason, and your agent checks it before suggesting it again.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--design-system-->
+<style>
+body{margin:0;background:var(--card);color:var(--ink);font-family:var(--font-sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.bar{max-width:1080px;margin:0 auto;height:72px;padding:0 var(--space-6);display:flex;align-items:center;gap:var(--space-5)}
+.bar .tn-brand{margin-right:auto;text-decoration:none}
+.bar a.quiet{color:var(--ink-2);text-decoration:none;font:500 15px/1 var(--font-sans)}
+.page{max-width:720px;margin:0 auto;padding:var(--space-9) var(--space-6) 96px}
+h1{margin:0;font:600 48px/1.06 var(--font-sans);letter-spacing:-0.045em;text-wrap:balance}
+h2{margin:0 0 var(--space-5);font:600 26px/1.2 var(--font-sans);letter-spacing:-0.03em;text-wrap:balance}
+.lede{margin:var(--space-5) 0 0;max-width:560px;font-size:19px;line-height:1.6;color:var(--ink-2)}
+.block{margin-top:72px}
+.block > p{margin:0 0 var(--space-5);font-size:16px;line-height:1.7;color:var(--ink-2);max-width:640px}
+.block > p:last-child{margin-bottom:0}
+.block b{color:var(--ink);font-weight:600}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+code{padding:1px 5px;border-radius:5px;background:var(--bg);font:500 0.9em ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+
+/* the one picture: the same decision as a CLAUDE.md line and as a trail */
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-5);margin-top:var(--space-8)}
+.pane{display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
+.pane__name{margin:0;font:500 13px/1 var(--font-sans);color:var(--muted)}
+.file{margin:0;padding:18px 18px 20px;border-radius:var(--radius-xl);background:var(--toast);color:var(--on-accent);font:500 13px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.file .dim{opacity:.55}
+.trail{flex:1;display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--bg)}
+.trail .tn-card{width:auto;height:auto;gap:10px}
+.trail .tn-card.kid{margin-left:22px}
+.why{margin:-2px 0 0 22px;padding:10px 12px;border-left:2px solid var(--line-strong);font-size:14px;line-height:1.5;color:var(--ink-2)}
+.why span{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)}
+.block > p.caption{margin:var(--space-6) 0 0;font-size:14px;line-height:1.6;color:var(--muted);max-width:620px}
+
+/* the comparison */
+.scroll{overflow-x:auto;margin:var(--space-6) 0 0;border:1px solid var(--line);border-radius:var(--radius-xl)}
+table{width:100%;min-width:600px;border-collapse:collapse;font-size:14.5px;line-height:1.5}
+th,td{padding:14px 16px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+thead th{border-top:0;background:var(--bg);font:600 13.5px/1.3 var(--font-sans);color:var(--ink)}
+tbody th{width:30%;font-weight:500;color:var(--ink)}
+td{color:var(--ink-2)}
+td.us{color:var(--ink);background:var(--accent-tint)}
+thead th.us{background:var(--accent-tint);color:var(--accent-ink)}
+
+/* setting it up: a real sequence */
+.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 22px 40px;font-size:16px;line-height:1.65;color:var(--ink-2)}
+.steps li:last-child{padding-bottom:0}
+.steps li::before{content:counter(s);position:absolute;left:0;top:2px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent-tint);color:var(--accent-ink);font:600 12px/1 var(--font-sans)}
+.steps pre{margin:12px 0 0;padding:14px 16px;border-radius:var(--radius-lg);background:var(--toast);color:var(--on-accent);font:500 13px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.enough{margin-top:72px;padding:32px;border-radius:var(--radius-sheet);background:var(--bg)}
+.enough h2{font-size:22px;margin-bottom:var(--space-4)}
+.enough p{margin:0 0 var(--space-4);font-size:16px;line-height:1.7;color:var(--ink-2)}
+.enough p:last-child{margin:0}
+
+.end{margin-top:72px;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-5) var(--space-7)}
+.end .tn-btn{text-decoration:none}
+.end a.quiet{color:var(--accent-ink);font:500 15px/1 var(--font-sans);text-decoration:none}
+.end a.quiet:hover,.foot a:hover{text-decoration:underline}
+.foot{max-width:720px;margin:0 auto;padding:var(--space-7) var(--space-6) var(--space-9);border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:var(--space-4) var(--space-7);font-size:14px;color:var(--muted)}
+.foot a{color:var(--muted);text-decoration:none}
+a:focus-visible,.tn-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+@media (max-width:700px){
+  .bar{height:64px;padding:0 20px}
+  .page{padding:40px 20px 72px}
+  h1{font-size:34px}
+  h2{font-size:22px}
+  .lede{font-size:17px}
+  .block,.enough,.end{margin-top:56px}
+  .pair{grid-template-columns:minmax(0,1fr)}
+  .scroll{overflow:visible;border:0;border-radius:0}
+  table{min-width:0;font-size:15px}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  table,tbody,tr,th,td{display:block}
+  tbody tr{margin-bottom:var(--space-4);border:1px solid var(--line);border-radius:var(--radius-xl);overflow:hidden}
+  tbody th{width:auto;padding:14px 16px 8px;border-top:0;font-weight:600}
+  td{display:flex;gap:var(--space-4);padding:8px 16px;border-top:0}
+  td::before{content:attr(data-label);flex:0 0 42%;font-size:13px;line-height:1.5;color:var(--muted)}
+  td.us{padding-bottom:12px;margin-top:4px}
+  td.us::before{color:var(--accent-ink);font-weight:600}
+  .enough{padding:24px 20px}
+  .foot{padding:var(--space-6) 20px var(--space-8)}
+}
+
+/* the handoff: one decision moving between apps over three days */
+.days{margin:var(--space-8) 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--space-5)}
+.day{display:grid;grid-template-columns:150px minmax(0,1fr);gap:var(--space-6);align-items:start}
+.when{margin:0;padding-top:4px;font:600 14px/1.4 var(--font-sans);color:var(--ink)}
+.when span{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.moment{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--bg);min-width:0}
+.said{margin:0;align-self:flex-start;max-width:100%;padding:10px 14px;border-radius:14px 14px 14px 4px;background:var(--card);box-shadow:var(--shadow-sm);font-size:15px;line-height:1.45;color:var(--ink)}
+.res{margin:0;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+.res b{color:var(--ink)}
+.moment .tn-card{width:auto;height:auto;gap:10px;background:var(--card)}
+.view{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink-2)}
+.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--space-5);max-width:640px}
+.list li{font-size:16px;line-height:1.65;color:var(--ink-2)}
+.list li b{display:block;color:var(--ink);font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-5)}
+.two > div{padding:20px;border:1px solid var(--line);border-radius:var(--radius-xl)}
+.two h3{margin:0 0 var(--space-3);font:600 16px/1.3 var(--font-sans)}
+.two ul{margin:0;padding-left:1.1em;font-size:15px;line-height:1.65;color:var(--ink-2)}
+.apps{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);border:1px solid var(--line);border-radius:var(--radius-xl);overflow:hidden}
+.apps dt,.apps dd{margin:0;padding:14px 16px;border-top:1px solid var(--line);font-size:15px;line-height:1.55}
+.apps dt{font-weight:600;color:var(--ink);background:var(--bg)}
+.apps dd{color:var(--ink-2)}
+.apps dt:first-of-type,.apps dt:first-of-type + dd{border-top:0}
+@media (max-width:700px){
+  .day{grid-template-columns:minmax(0,1fr);gap:var(--space-3)}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .apps{grid-template-columns:minmax(0,1fr)}
+  .apps dd{border-top:0;padding-top:0}
+}
+
+/* the one picture: the same request, without and with the trail */
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-5);margin-top:var(--space-8)}
+.convo{display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--bg);min-width:0}
+.convo.good{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint)}
+.convo .pane__name{margin:0 0 4px}
+.me,.ai{margin:0;max-width:92%;padding:10px 14px;font-size:15px;line-height:1.45}
+.me{align-self:flex-end;border-radius:14px 14px 4px 14px;background:var(--accent-ink);color:var(--on-accent)}
+.ai{align-self:flex-start;border-radius:14px 14px 14px 4px;background:var(--card);box-shadow:var(--shadow-sm);color:var(--ink)}
+.ai b{font-weight:600}
+.why-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--space-5);max-width:640px}
+.why-list li{font-size:16px;line-height:1.65;color:var(--ink-2)}
+.why-list li b{display:block;color:var(--ink);font-weight:600}
+.logged{display:flex;flex-direction:column;gap:10px;max-width:420px;margin-top:var(--space-6);padding:18px;border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--bg)}
+.logged .tn-card{width:auto;height:auto;gap:10px;background:var(--card)}
+.refs{display:flex;flex-wrap:wrap;gap:6px;margin-left:2px}
+.refs code{font-size:12.5px;background:var(--card);border:1px solid var(--line)}
+@media (max-width:700px){ .vs{grid-template-columns:minmax(0,1fr)} }
+</style>
+</head>
+<body class="tn">
+<header class="bar">
+  <a class="tn-brand" href="/"><span class="tn-logo" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><g fill="currentColor" stroke="none"><circle cx="2.6" cy="11.7" r="1.25" opacity=".55"/><circle cx="4.9" cy="8.6" r="1.45" opacity=".72"/><circle cx="7.6" cy="6" r="1.65" opacity=".88"/><circle cx="11.1" cy="3.6" r="2.35"/></g></svg></span>Hilbase</a>
+  <a class="quiet" href="/signin">Sign in</a>
+</header>
+<main class="page">
+  <h1>Stop your AI agent retrying what you already rejected.</h1>
+  <p class="lede">You tried an approach, it failed, and you dropped it. Next session, your coding agent suggests it again. Here is why that happens, and how to stop it.</p>
+
+  <section class="block" aria-labelledby="same-ask">
+    <h2 id="same-ask">The same request, a week later</h2>
+    <p>An example. Last week the team tried Elasticsearch for search, found it too costly to run, and went back.</p>
+    <div class="vs">
+      <div class="convo" role="group" aria-label="Without a record of the dropped approach">
+        <p class="pane__name">Without the reason on record</p>
+        <p class="me">Search is slow. Speed it up.</p>
+        <p class="ai">I’ll add Elasticsearch and move the search index there.</p>
+        <p class="me">We tried that last week. It cost too much to run.</p>
+      </div>
+      <div class="convo good" role="group" aria-label="With Hilbase">
+        <p class="pane__name">With Hilbase</p>
+        <p class="me">Search is slow. Speed it up.</p>
+        <p class="ai">I checked the trail first. <b>Elasticsearch was dropped on 24 Nov:</b> it cost too much to run at our size. I’ll try SQLite full-text search instead.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="why">
+    <h2 id="why">Why it keeps happening</h2>
+    <ul class="why-list">
+      <li><b>Every session starts fresh.</b>Your agent sees the code as it is now, not the history behind it.</li>
+      <li><b>Code shows what you kept, not what you removed.</b>A reverted branch or a deleted file leaves no reason behind.</li>
+      <li><b>Instruction files hold rules, not dead ends.</b>List every failed approach in CLAUDE.md or AGENTS.md and the rules get buried. <a class="tn-link" href="/claude-md">How Hilbase and CLAUDE.md fit together</a>.</li>
+    </ul>
+  </section>
+
+  <section class="block" aria-labelledby="fix">
+    <h2 id="fix">The fix: log the dead end, with its reason</h2>
+    <p>When you abandon an approach, say so in your own words: “drop that, it costs too much to run”. Your agent logs it on the project’s Hilbase trail as a dropped option, with the reason, the date and the commits involved. It is never deleted, so it is still there next month.</p>
+    <p>Before your agent picks an approach, it reads the trail. If what it wants to try was dropped, it tells you why instead of starting over.</p>
+    <div class="logged" role="group" aria-label="The dropped approach on the trail">
+      <div class="tn-card is-dropped"><div class="tn-card__title">Elasticsearch for search</div><div class="tn-card__row"><span class="tn-pill tn-pill--sm tn-pill--end">Dropped</span><span class="tn-card__kind">Idea</span></div></div>
+      <p class="why" style="margin-left:0">Too costly to run at our size; SQLite full-text search is enough for now.<span>Dropped 24 Nov, through Claude Code</span></p>
+      <div class="refs" aria-label="Code linked to it"><code>a41c9e2</code><code>#18</code><code>server/search.mjs</code></div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="setup">
+    <h2 id="setup">Set it up</h2>
+    <ol class="steps">
+      <li><a class="tn-link" href="/connect">Connect Hilbase</a> to your coding tool: Claude Code, Codex, Cursor, VS Code or Gemini CLI.</li>
+      <li>On your project’s trail, choose <b>Use in a code project</b> and paste the lines into CLAUDE.md or AGENTS.md. The one that matters here:
+<pre>- When an approach is tried and abandoned, log it with
+  drop_option and the reason. Dead ends are what the
+  next session most needs.</pre></li>
+      <li>Add the hooks it offers. In Claude Code, the agent then reads the trail when a session starts, and asks to log before it stops, which catches dead ends you forgot to mention.</li>
+    </ol>
+    <p class="caption">It works as well as your agent follows its instructions. Both hooks are tested in Claude Code. Codex, Cursor, Gemini CLI and VS Code get the start reminder too, not yet tested inside those apps.</p>
+  </section>
+
+  <div class="end">
+    <!--start--><a class="tn-btn tn-btn--primary tn-btn--lg" href="/signup">Get started free</a><!--/start-->
+    <a class="quiet" href="/shared-memory">One memory across your AI apps</a>
+  </div>
+</main>
+<footer class="foot">
+  <a href="/">Hilbase</a><a href="/connect">Connect over MCP</a><a href="/shared-memory">Shared memory</a><a href="/claude-md">vs CLAUDE.md</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
+</footer>
+</body>
+</html>

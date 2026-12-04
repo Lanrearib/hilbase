@@ -1,0 +1,13 @@
+# Continuous backup of the database to S3-compatible storage: Backblaze B2 in production, or Tigris on Fly.
+# Used only when BUCKET_NAME is set; see scripts/start.sh. Secrets: BUCKET_NAME, AWS_ENDPOINT_URL_S3 (with https://),
+# AWS_REGION (B2: the part of the endpoint like eu-central-003; Tigris: auto), AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY.
+dbs:
+  - path: /data/trailnote.db
+    replicas:
+      - type: s3
+        bucket: ${BUCKET_NAME}
+        path: trailnote.db
+        endpoint: ${AWS_ENDPOINT_URL_S3}
+        region: ${AWS_REGION}
+        retention: 720h        # keep 30 days of history to restore from
+        snapshot-interval: 24h

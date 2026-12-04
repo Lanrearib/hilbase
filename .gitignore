@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+var/
+private/
+.claude/settings.local.json
+.claude/email-review/

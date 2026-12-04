@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect over MCP · Hilbase</title>
+<meta name="description" content="Connect Hilbase to Claude, ChatGPT, Codex, Cursor, VS Code, Gemini or any MCP app with one address. Your AI asks you to sign in once, then logs your decisions as you talk.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--design-system-->
+<style>
+[hidden]{display:none!important}
+body{margin:0;background:var(--card);color:var(--ink);font-family:var(--font-sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.bar{max-width:1080px;margin:0 auto;height:72px;padding:0 var(--space-6);display:flex;align-items:center;gap:var(--space-5)}
+.bar .tn-brand{margin-right:auto;text-decoration:none}
+.bar a.quiet{color:var(--ink-2);text-decoration:none;font:500 15px/1 var(--font-sans)}
+.page{max-width:720px;margin:0 auto;padding:var(--space-9) var(--space-6) 120px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0 0 var(--space-5);color:var(--ink-2);font:500 14px/1 var(--font-sans)}
+.eyebrow svg{width:18px;height:18px}
+h1{margin:0;font:600 52px/1.04 var(--font-sans);letter-spacing:-0.045em}
+.lede{margin:var(--space-5) 0 0;max-width:520px;font-size:19px;line-height:1.6;color:var(--ink-2)}
+.block{margin-top:72px}
+.label{display:flex;align-items:baseline;gap:12px;margin:0 0 var(--space-4);font:600 13px/1 var(--font-sans);color:var(--muted)}
+.label b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent-tint);color:var(--accent-ink);font:600 12px/1 var(--font-sans)}
+.label span{color:var(--ink);font:600 20px/1.2 var(--font-sans);letter-spacing:-0.02em}
+.addr{display:flex;align-items:center;gap:var(--space-3);padding:10px 10px 10px 20px;border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--bg)}
+.addr code{flex:1;min-width:0;font:500 16px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);overflow-wrap:anywhere}
+.apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.app{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:16px;border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--card);color:var(--ink);font:500 15px/1.2 var(--font-sans);text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.app:hover{border-color:var(--line-strong)}
+.app:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint)}
+.app .mark{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--bg);color:var(--ink)}
+.app .mark svg{width:18px;height:18px}
+.app .mark.txt{font:600 13px/1 var(--font-sans);color:var(--ink-2)}
+.how{margin-top:var(--space-5);padding:28px 28px 24px;border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--card);box-shadow:var(--shadow-sm)}
+.how h3{margin:0 0 var(--space-4);font:600 17px/1.3 var(--font-sans)}
+.how ol{margin:0;padding:0;list-style:none;counter-reset:s}
+.how li{counter-increment:s;position:relative;padding:0 0 18px 36px;font-size:15px;line-height:1.6;color:var(--ink-2)}
+.how li:last-child{padding-bottom:0}
+.how li::before{content:counter(s);position:absolute;left:0;top:1px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--line-strong);font:600 12px/1 var(--font-sans);color:var(--ink-2)}
+.how li b{color:var(--ink);font-weight:600}
+.how code{padding:2px 6px;border-radius:5px;background:var(--bg);font:500 13.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+.how pre{margin:10px 0 0;padding:14px 16px;border-radius:var(--radius-lg);background:var(--toast);color:var(--on-accent);font:500 13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.how .note{margin:var(--space-4) 0 0;padding-top:var(--space-4);border-top:1px solid var(--line);font-size:14px;line-height:1.55;color:var(--muted)}
+.fine{margin:var(--space-4) 0 0;font-size:14px;line-height:1.55;color:var(--muted)}
+.fine a,.how a{color:var(--accent-ink)}
+.talk{margin-top:72px;padding:36px;border-radius:var(--radius-sheet);background:var(--bg)}
+.talk h2{margin:0;font:600 26px/1.2 var(--font-sans);letter-spacing:-0.03em}
+.says{display:flex;flex-wrap:wrap;gap:10px;margin:var(--space-5) 0 0}
+.says span{padding:12px 16px;border-radius:16px 16px 16px 6px;background:var(--card);box-shadow:var(--shadow-sm);font-size:15px;line-height:1.4;color:var(--ink)}
+.talk p{margin:var(--space-5) 0 0;font-size:15px;line-height:1.6;color:var(--ink-2)}
+@media (max-width:700px){
+  .bar{height:64px;padding:0 20px}
+  .page{padding:48px 20px 80px}
+  h1{font-size:38px}
+  .lede{font-size:17px}
+  .block,.talk{margin-top:56px}
+  .apps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .addr{flex-wrap:wrap;padding:14px}
+  .addr code{flex-basis:100%;font-size:15px}
+  .addr .tn-btn{width:100%}
+  .how{padding:22px 20px}
+  .talk{padding:24px 20px}
+}
+</style>
+</head>
+<body class="tn">
+<header class="bar">
+  <a class="tn-brand" href="/"><span class="tn-logo" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><g fill="currentColor" stroke="none"><circle cx="2.6" cy="11.7" r="1.25" opacity=".55"/><circle cx="4.9" cy="8.6" r="1.45" opacity=".72"/><circle cx="7.6" cy="6" r="1.65" opacity=".88"/><circle cx="11.1" cy="3.6" r="2.35"/></g></svg></span>Hilbase</a>
+  <a class="quiet" href="/signin">Sign in</a>
+</header>
+
+<main class="page">
+  <p class="eyebrow"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.85 0a4.16 4.16 0 0 0-2.95 1.217L1.456 10.66a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l9.442-9.442a2.49 2.49 0 0 1 3.541 0 2.49 2.49 0 0 1 0 3.541L8.59 12.97l-.1.1a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l.1-.098 7.03-7.034a2.49 2.49 0 0 1 3.542 0l.049.05a2.49 2.49 0 0 1 0 3.54l-8.54 8.54a1.96 1.96 0 0 0 0 2.755l1.753 1.753a.835.835 0 0 0 1.18 0 .835.835 0 0 0 0-1.18l-1.753-1.753a.266.266 0 0 1 0-.394l8.54-8.54a4.185 4.185 0 0 0 0-5.9l-.05-.05a4.16 4.16 0 0 0-2.95-1.218c-.2 0-.401.02-.6.048a4.17 4.17 0 0 0-1.17-3.552A4.16 4.16 0 0 0 13.85 0m0 3.333a.84.84 0 0 0-.59.245L6.275 10.56a4.186 4.186 0 0 0 0 5.902 4.186 4.186 0 0 0 5.902 0L19.16 9.48a.835.835 0 0 0 0-1.18.835.835 0 0 0-1.18 0l-6.985 6.984a2.49 2.49 0 0 1-3.54 0 2.49 2.49 0 0 1 0-3.54l6.983-6.985a.835.835 0 0 0 0-1.18.84.84 0 0 0-.59-.245"/></svg>Model Context Protocol</p>
+  <h1>Connect your AI.</h1>
+  <p class="lede">One address works in any app that speaks MCP. Sign in once, then say “log this on Hilbase” as you talk.</p>
+
+  <section class="block">
+    <p class="label"><b>1</b><span>Copy the address</span></p>
+    <div class="addr"><code id="addr">https://hilbase.com/mcp</code><button class="tn-btn tn-btn--primary" type="button" id="copyaddr">Copy</button></div>
+  </section>
+
+  <section class="block">
+    <p class="label"><b>2</b><span>Add it to your app</span></p>
+    <div class="apps" role="group" aria-label="Your AI app">
+      <button class="app" type="button" data-app="claude" aria-pressed="false"><span class="mark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg></span>Claude</button>
+      <button class="app" type="button" data-app="claudecode" aria-pressed="false"><span class="mark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 10.5h3v3h-3v3h-1.5v3H18v-3h-1.5v3H15v-3H9v3H7.5v-3H6v3H4.5v-3H3v-3H0v-3h3v-6h18Zm-15 0h1.5v-3H6Zm10.5 0H18v-3h-1.5z"/></svg></span>Claude Code</button>
+      <button class="app" type="button" data-app="chatgpt" aria-pressed="false"><span class="mark txt">GPT</span>ChatGPT</button>
+      <button class="app" type="button" data-app="codex" aria-pressed="false"><span class="mark txt">&gt;_</span>Codex</button>
+      <button class="app" type="button" data-app="cursor" aria-pressed="false"><span class="mark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.503.131 1.891 5.678a.84.84 0 0 0-.42.726v11.188c0 .3.162.575.42.724l9.609 5.55a1 1 0 0 0 .998 0l9.61-5.55a.84.84 0 0 0 .42-.724V6.404a.84.84 0 0 0-.42-.726L12.497.131a1.01 1.01 0 0 0-.996 0M2.657 6.338h18.55c.263 0 .43.287.297.515L12.23 22.918c-.062.107-.229.064-.229-.06V12.335a.59.59 0 0 0-.295-.51l-9.11-5.257c-.109-.063-.064-.23.061-.23"/></svg></span>Cursor</button>
+      <button class="app" type="button" data-app="vscode" aria-pressed="false"><span class="mark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.922 16.997C23.061 18.492 18.063 22.02 12 22.02 5.937 22.02.939 18.492.078 16.997A.641.641 0 0 1 0 16.741v-2.869a.883.883 0 0 1 .053-.22c.372-.935 1.347-2.292 2.605-2.656.167-.429.414-1.055.644-1.517a10.098 10.098 0 0 1-.052-1.086c0-1.331.282-2.499 1.132-3.368.397-.406.89-.717 1.474-.952C7.255 2.937 9.248 1.98 11.978 1.98c2.731 0 4.767.957 6.166 2.093.584.235 1.077.546 1.474.952.85.869 1.132 2.037 1.132 3.368 0 .368-.014.733-.052 1.086.23.462.477 1.088.644 1.517 1.258.364 2.233 1.721 2.605 2.656a.841.841 0 0 1 .053.22v2.869a.641.641 0 0 1-.078.256Zm-11.75-5.992h-.344a4.359 4.359 0 0 1-.355.508c-.77.947-1.918 1.492-3.508 1.492-1.725 0-2.989-.359-3.782-1.259a2.137 2.137 0 0 1-.085-.104L4 11.746v6.585c1.435.779 4.514 2.179 8 2.179 3.486 0 6.565-1.4 8-2.179v-6.585l-.098-.104s-.033.045-.085.104c-.793.9-2.057 1.259-3.782 1.259-1.59 0-2.738-.545-3.508-1.492a4.359 4.359 0 0 1-.355-.508Zm2.328 3.25c.549 0 1 .451 1 1v2c0 .549-.451 1-1 1-.549 0-1-.451-1-1v-2c0-.549.451-1 1-1Zm-5 0c.549 0 1 .451 1 1v2c0 .549-.451 1-1 1-.549 0-1-.451-1-1v-2c0-.549.451-1 1-1Zm3.313-6.185c.136 1.057.403 1.913.878 2.497.442.544 1.134.938 2.344.938 1.573 0 2.292-.337 2.657-.751.384-.435.558-1.15.558-2.361 0-1.14-.243-1.847-.705-2.319-.477-.488-1.319-.862-2.824-1.025-1.487-.161-2.192.138-2.533.529-.269.307-.437.808-.438 1.578v.021c0 .265.021.562.063.893Zm-1.626 0c.042-.331.063-.628.063-.894v-.02c-.001-.77-.169-1.271-.438-1.578-.341-.391-1.046-.69-2.533-.529-1.505.163-2.347.537-2.824 1.025-.462.472-.705 1.179-.705 2.319 0 1.211.175 1.926.558 2.361.365.414 1.084.751 2.657.751 1.21 0 1.902-.394 2.344-.938.475-.584.742-1.44.878-2.497Z"/></svg></span>VS Code</button>
+      <button class="app" type="button" data-app="gemini" aria-pressed="false"><span class="mark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></svg></span>Gemini CLI</button>
+      <button class="app" type="button" data-app="other" aria-pressed="false"><span class="mark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.85 0a4.16 4.16 0 0 0-2.95 1.217L1.456 10.66a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l9.442-9.442a2.49 2.49 0 0 1 3.541 0 2.49 2.49 0 0 1 0 3.541L8.59 12.97l-.1.1a.835.835 0 0 0 0 1.18.835.835 0 0 0 1.18 0l.1-.098 7.03-7.034a2.49 2.49 0 0 1 3.542 0l.049.05a2.49 2.49 0 0 1 0 3.54l-8.54 8.54a1.96 1.96 0 0 0 0 2.755l1.753 1.753a.835.835 0 0 0 1.18 0 .835.835 0 0 0 0-1.18l-1.753-1.753a.266.266 0 0 1 0-.394l8.54-8.54a4.185 4.185 0 0 0 0-5.9l-.05-.05a4.16 4.16 0 0 0-2.95-1.218c-.2 0-.401.02-.6.048a4.17 4.17 0 0 0-1.17-3.552A4.16 4.16 0 0 0 13.85 0m0 3.333a.84.84 0 0 0-.59.245L6.275 10.56a4.186 4.186 0 0 0 0 5.902 4.186 4.186 0 0 0 5.902 0L19.16 9.48a.835.835 0 0 0 0-1.18.835.835 0 0 0-1.18 0l-6.985 6.984a2.49 2.49 0 0 1-3.54 0 2.49 2.49 0 0 1 0-3.54l6.983-6.985a.835.835 0 0 0 0-1.18.84.84 0 0 0-.59-.245"/></svg></span>Any MCP app</button>
+    </div>
+
+    <section class="how" data-for="claude" hidden><h3>Claude on the web, desktop and phone</h3><ol>
+      <li>Open <b>Settings</b>, then <b>Connectors</b>, and choose <b>Add custom connector</b>.</li>
+      <li>Name it <b>Hilbase</b> and paste the address.</li>
+      <li>Choose <b>Connect</b>. It then works on the web, in the desktop app and on your phone.</li></ol>
+      <p class="note">On a work or school account an admin may have turned custom connectors off. Use Claude Code, or a connection key from Settings in Hilbase.</p></section>
+
+    <section class="how" data-for="claudecode" hidden><h3>Claude Code</h3><ol>
+      <li>Run this in a terminal:<pre data-cmd>claude mcp add --transport http hilbase ADDRESS -s user</pre></li>
+      <li>In Claude Code, type <code>/mcp</code>, choose <b>hilbase</b>, then <b>Authenticate</b>.</li></ol></section>
+
+    <section class="how" data-for="chatgpt" hidden><h3>ChatGPT</h3><ol>
+      <li>Open <b>Settings</b>, then <b>Connectors</b> (sometimes under <b>Apps</b>). Custom connectors may need developer mode turned on there.</li>
+      <li>Create a connector named <b>Hilbase</b>, paste the address, and choose <b>OAuth</b> sign-in.</li>
+      <li>In a chat, turn the Hilbase connector on.</li></ol>
+      <p class="note">Custom connectors depend on your ChatGPT plan, and a workspace admin may need to allow them.</p></section>
+
+    <section class="how" data-for="codex" hidden><h3>Codex</h3><ol>
+      <li>Run these in a terminal:<pre data-cmd>codex mcp add hilbase --url ADDRESS
+codex mcp login hilbase</pre></li>
+      <li>Or add a server with the address in Codex’s MCP settings.</li></ol></section>
+
+    <section class="how" data-for="cursor" hidden><h3>Cursor</h3><ol>
+      <li>Open <b>Cursor Settings</b>, then <b>MCP</b>, and add a new server.</li>
+      <li>Or put this in <code>~/.cursor/mcp.json</code>:<pre data-cmd>{ "mcpServers": { "hilbase": { "url": "ADDRESS" } } }</pre></li>
+      <li>Choose the <b>Login</b> button Cursor shows next to Hilbase.</li></ol></section>
+
+    <section class="how" data-for="vscode" hidden><h3>VS Code with GitHub Copilot</h3><ol>
+      <li>Open the Command Palette and run <b>MCP: Add Server</b>.</li>
+      <li>Choose <b>HTTP</b>, paste the address, and name it <b>hilbase</b>.</li>
+      <li>Start it from the MCP list when VS Code asks you to sign in.</li></ol></section>
+
+    <section class="how" data-for="gemini" hidden><h3>Gemini CLI</h3><ol>
+      <li>Run this in a terminal:<pre data-cmd>gemini mcp add --transport http hilbase ADDRESS</pre></li>
+      <li>Type <code>/mcp auth hilbase</code> if it does not ask you to sign in on its own.</li></ol></section>
+
+    <section class="how" data-for="other" hidden><h3>Any other MCP app</h3><ol>
+      <li>Look for <b>MCP</b>, <b>Connectors</b>, <b>Tools</b> or <b>Add server</b> in its settings.</li>
+      <li>Add a remote server over <b>HTTP</b> (sometimes “streamable HTTP”) with the address.</li>
+      <li>Choose <b>OAuth</b> sign-in if it asks. If it can only send a key, make one in Hilbase under Settings and send it as a Bearer token.</li></ol></section>
+    <p class="fine">Menus move between versions. If yours looks different, look for MCP or Connectors and paste the address.</p>
+  </section>
+
+  <section class="block">
+    <p class="label"><b>3</b><span>Sign in and choose Allow</span></p>
+    <p class="fine" style="margin:0;font-size:16px;color:var(--ink-2)">Your app opens Hilbase in the browser. Sign in in that window and choose <b>Allow</b>.</p>
+    <p class="fine"><!--closed-->No account yet? Hilbase is invite-only while it is being tested: open your invite link first, or <a class="tn-link" href="/request">request an invite</a>.<!--/closed--><!--open-->No account yet? You can create one on the sign-in page.<!--/open--></p>
+  </section>
+
+  <section class="talk">
+    <h2>Then just talk.</h2>
+    <div class="says"><span>Start a Hilbase trail for this decision</span><span>Log this on Hilbase</span></div>
+    <p>Everything your AI adds is marked with the app’s name, and can be undone. No AI? Hilbase works fully by hand: <a class="tn-link" href="/">see how</a>.</p>
+  </section>
+</main>
+<script>
+(function(){
+  var addr = location.origin + '/mcp';
+  document.getElementById('addr').textContent = addr;
+  [].forEach.call(document.querySelectorAll('[data-cmd]'), function(p){ p.textContent = p.textContent.replace(/ADDRESS/g, addr); });
+  document.getElementById('copyaddr').addEventListener('click', function(e){
+    var b = e.currentTarget, done = function(){ b.textContent = 'Copied'; setTimeout(function(){ b.textContent = 'Copy'; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(addr).then(done, function(){ window.getSelection().selectAllChildren(document.getElementById('addr')); });
+    else window.getSelection().selectAllChildren(document.getElementById('addr'));
+  });
+  var btns = [].slice.call(document.querySelectorAll('.app')), panes = [].slice.call(document.querySelectorAll('.how'));
+  function show(k){
+    btns.forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-app') === k)); });
+    panes.forEach(function(p){ p.hidden = p.getAttribute('data-for') !== k; });
+    try { history.replaceState(null, '', '#' + k); } catch (e) {}
+  }
+  btns.forEach(function(b){ b.addEventListener('click', function(){ show(b.getAttribute('data-app')); }); });
+  /* the homepage links here as /connect#chatgpt and so on; follow the address whenever it changes */
+  function fromHash(){ var want = location.hash.slice(1); show(btns.some(function(b){ return b.getAttribute('data-app') === want; }) ? want : 'claude'); }
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+</script>
+</body>
+</html>

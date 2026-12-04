@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared memory for Claude, ChatGPT, Codex and Cursor · Hilbase</title>
+<meta name="description" content="Give your AI apps one shared memory over MCP: what you decided, what you dropped and why, in Claude, ChatGPT, Codex, Cursor and for your team.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--design-system-->
+<style>
+body{margin:0;background:var(--card);color:var(--ink);font-family:var(--font-sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.bar{max-width:1080px;margin:0 auto;height:72px;padding:0 var(--space-6);display:flex;align-items:center;gap:var(--space-5)}
+.bar .tn-brand{margin-right:auto;text-decoration:none}
+.bar a.quiet{color:var(--ink-2);text-decoration:none;font:500 15px/1 var(--font-sans)}
+.page{max-width:720px;margin:0 auto;padding:var(--space-9) var(--space-6) 96px}
+h1{margin:0;font:600 48px/1.06 var(--font-sans);letter-spacing:-0.045em;text-wrap:balance}
+h2{margin:0 0 var(--space-5);font:600 26px/1.2 var(--font-sans);letter-spacing:-0.03em;text-wrap:balance}
+.lede{margin:var(--space-5) 0 0;max-width:560px;font-size:19px;line-height:1.6;color:var(--ink-2)}
+.block{margin-top:72px}
+.block > p{margin:0 0 var(--space-5);font-size:16px;line-height:1.7;color:var(--ink-2);max-width:640px}
+.block > p:last-child{margin-bottom:0}
+.block b{color:var(--ink);font-weight:600}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+code{padding:1px 5px;border-radius:5px;background:var(--bg);font:500 0.9em ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+
+/* the one picture: the same decision as a CLAUDE.md line and as a trail */
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-5);margin-top:var(--space-8)}
+.pane{display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
+.pane__name{margin:0;font:500 13px/1 var(--font-sans);color:var(--muted)}
+.file{margin:0;padding:18px 18px 20px;border-radius:var(--radius-xl);background:var(--toast);color:var(--on-accent);font:500 13px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.file .dim{opacity:.55}
+.trail{flex:1;display:flex;flex-direction:column;gap:10px;padding:18px;border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--bg)}
+.trail .tn-card{width:auto;height:auto;gap:10px}
+.trail .tn-card.kid{margin-left:22px}
+.why{margin:-2px 0 0 22px;padding:10px 12px;border-left:2px solid var(--line-strong);font-size:14px;line-height:1.5;color:var(--ink-2)}
+.why span{display:block;margin-top:4px;font-size:12.5px;color:var(--muted)}
+.block > p.caption{margin:var(--space-6) 0 0;font-size:14px;line-height:1.6;color:var(--muted);max-width:620px}
+
+/* the comparison */
+.scroll{overflow-x:auto;margin:var(--space-6) 0 0;border:1px solid var(--line);border-radius:var(--radius-xl)}
+table{width:100%;min-width:600px;border-collapse:collapse;font-size:14.5px;line-height:1.5}
+th,td{padding:14px 16px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+thead th{border-top:0;background:var(--bg);font:600 13.5px/1.3 var(--font-sans);color:var(--ink)}
+tbody th{width:30%;font-weight:500;color:var(--ink)}
+td{color:var(--ink-2)}
+td.us{color:var(--ink);background:var(--accent-tint)}
+thead th.us{background:var(--accent-tint);color:var(--accent-ink)}
+
+/* setting it up: a real sequence */
+.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 22px 40px;font-size:16px;line-height:1.65;color:var(--ink-2)}
+.steps li:last-child{padding-bottom:0}
+.steps li::before{content:counter(s);position:absolute;left:0;top:2px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent-tint);color:var(--accent-ink);font:600 12px/1 var(--font-sans)}
+.steps pre{margin:12px 0 0;padding:14px 16px;border-radius:var(--radius-lg);background:var(--toast);color:var(--on-accent);font:500 13px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.enough{margin-top:72px;padding:32px;border-radius:var(--radius-sheet);background:var(--bg)}
+.enough h2{font-size:22px;margin-bottom:var(--space-4)}
+.enough p{margin:0 0 var(--space-4);font-size:16px;line-height:1.7;color:var(--ink-2)}
+.enough p:last-child{margin:0}
+
+.end{margin-top:72px;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-5) var(--space-7)}
+.end .tn-btn{text-decoration:none}
+.end a.quiet{color:var(--accent-ink);font:500 15px/1 var(--font-sans);text-decoration:none}
+.end a.quiet:hover,.foot a:hover{text-decoration:underline}
+.foot{max-width:720px;margin:0 auto;padding:var(--space-7) var(--space-6) var(--space-9);border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:var(--space-4) var(--space-7);font-size:14px;color:var(--muted)}
+.foot a{color:var(--muted);text-decoration:none}
+a:focus-visible,.tn-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+@media (max-width:700px){
+  .bar{height:64px;padding:0 20px}
+  .page{padding:40px 20px 72px}
+  h1{font-size:34px}
+  h2{font-size:22px}
+  .lede{font-size:17px}
+  .block,.enough,.end{margin-top:56px}
+  .pair{grid-template-columns:minmax(0,1fr)}
+  .scroll{overflow:visible;border:0;border-radius:0}
+  table{min-width:0;font-size:15px}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  table,tbody,tr,th,td{display:block}
+  tbody tr{margin-bottom:var(--space-4);border:1px solid var(--line);border-radius:var(--radius-xl);overflow:hidden}
+  tbody th{width:auto;padding:14px 16px 8px;border-top:0;font-weight:600}
+  td{display:flex;gap:var(--space-4);padding:8px 16px;border-top:0}
+  td::before{content:attr(data-label);flex:0 0 42%;font-size:13px;line-height:1.5;color:var(--muted)}
+  td.us{padding-bottom:12px;margin-top:4px}
+  td.us::before{color:var(--accent-ink);font-weight:600}
+  .enough{padding:24px 20px}
+  .foot{padding:var(--space-6) 20px var(--space-8)}
+}
+
+/* the handoff: one decision moving between apps over three days */
+.days{margin:var(--space-8) 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--space-5)}
+.day{display:grid;grid-template-columns:150px minmax(0,1fr);gap:var(--space-6);align-items:start}
+.when{margin:0;padding-top:4px;font:600 14px/1.4 var(--font-sans);color:var(--ink)}
+.when span{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.moment{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--bg);min-width:0}
+.said{margin:0;align-self:flex-start;max-width:100%;padding:10px 14px;border-radius:14px 14px 14px 4px;background:var(--card);box-shadow:var(--shadow-sm);font-size:15px;line-height:1.45;color:var(--ink)}
+.res{margin:0;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+.res b{color:var(--ink)}
+.moment .tn-card{width:auto;height:auto;gap:10px;background:var(--card)}
+.view{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink-2)}
+.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--space-5);max-width:640px}
+.list li{font-size:16px;line-height:1.65;color:var(--ink-2)}
+.list li b{display:block;color:var(--ink);font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-5)}
+.two > div{padding:20px;border:1px solid var(--line);border-radius:var(--radius-xl)}
+.two h3{margin:0 0 var(--space-3);font:600 16px/1.3 var(--font-sans)}
+.two ul{margin:0;padding-left:1.1em;font-size:15px;line-height:1.65;color:var(--ink-2)}
+.apps{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);border:1px solid var(--line);border-radius:var(--radius-xl);overflow:hidden}
+.apps dt,.apps dd{margin:0;padding:14px 16px;border-top:1px solid var(--line);font-size:15px;line-height:1.55}
+.apps dt{font-weight:600;color:var(--ink);background:var(--bg)}
+.apps dd{color:var(--ink-2)}
+.apps dt:first-of-type,.apps dt:first-of-type + dd{border-top:0}
+@media (max-width:700px){
+  .day{grid-template-columns:minmax(0,1fr);gap:var(--space-3)}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .apps{grid-template-columns:minmax(0,1fr)}
+  .apps dd{border-top:0;padding-top:0}
+}
+</style>
+</head>
+<body class="tn">
+<header class="bar">
+  <a class="tn-brand" href="/"><span class="tn-logo" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><g fill="currentColor" stroke="none"><circle cx="2.6" cy="11.7" r="1.25" opacity=".55"/><circle cx="4.9" cy="8.6" r="1.45" opacity=".72"/><circle cx="7.6" cy="6" r="1.65" opacity=".88"/><circle cx="11.1" cy="3.6" r="2.35"/></g></svg></span>Hilbase</a>
+  <a class="quiet" href="/signin">Sign in</a>
+</header>
+<main class="page">
+  <h1>One memory for Claude, ChatGPT, Codex and Cursor.</h1>
+  <p class="lede">Each AI app remembers on its own, if at all. Hilbase gives them one shared place for what you decided, what you dropped, and why. It works over MCP, so a decision made in a ChatGPT chat is there when Claude Code starts work.</p>
+
+  <section class="block" aria-labelledby="week">
+    <h2 id="week">A decision, passed between apps</h2>
+    <p>An example week. Three apps, two people, one trail.</p>
+    <ol class="days">
+      <li class="day">
+        <p class="when">Monday<span>in ChatGPT</span></p>
+        <div class="moment">
+          <p class="said">Let’s not launch in Berlin. Two rivals launched there in October.</p>
+          <div class="tn-card is-dropped"><div class="tn-card__title">Berlin</div><div class="tn-card__row"><span class="tn-pill tn-pill--sm tn-pill--end">Dropped</span><span class="tn-card__kind">Idea</span></div></div>
+          <p class="res"><b>Logged on Hilbase:</b> dropped “Berlin”, because two rivals launched there in October.</p>
+        </div>
+      </li>
+      <li class="day">
+        <p class="when">Tuesday<span>in Claude Code</span></p>
+        <div class="moment">
+          <p class="said">Set up the launch page for Berlin.</p>
+          <p class="res"><b>Before it starts:</b> Berlin was dropped on Monday, because two rivals launched there in October. Do you still want it?</p>
+        </div>
+      </li>
+      <li class="day">
+        <p class="when">Wednesday<span>Ada, in Cursor</span></p>
+        <div class="moment">
+          <div class="tn-card"><div class="tn-card__title">Lagos first</div><div class="tn-card__row"><span class="tn-pill tn-pill--sm tn-pill--open">Open</span><span class="tn-card__kind">Idea</span></div></div>
+          <p class="view"><span class="tn-av" style="--av: var(--person-2)">A</span>Ada’s view: <span class="tn-pill tn-pill--sm tn-pill--done">Would settle it</span></p>
+          <p class="res">Her view sits beside yours. Nothing of yours is overwritten.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="block" aria-labelledby="what">
+    <h2 id="what">What is shared, and what isn’t</h2>
+    <div class="two">
+      <div><h3>Shared through Hilbase</h3><ul>
+        <li>The questions you are deciding</li>
+        <li>The options, and which one won</li>
+        <li>Every dropped option, with its reason and date</li>
+        <li>Who changed what, and through which app</li>
+        <li>Each teammate’s own view</li></ul></div>
+      <div><h3>Stays where it is</h3><ul>
+        <li>Your chat histories</li>
+        <li>Each app’s own memory and settings</li>
+        <li>Your files and code</li>
+        <li>Anything you don’t ask your AI to log</li></ul></div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="differ">
+    <h2 id="differ">How it differs from a memory layer</h2>
+    <p>Many MCP memory servers store facts your AI picks out of a conversation, out of sight. Hilbase keeps decisions instead, in a form you can open and check.</p>
+    <ul class="list">
+      <li><b>You can see it.</b>A trail is a map of the question, the options and what happened. Open it and read it like a page.</li>
+      <li><b>Dropped options keep their reason.</b>So no app, and no teammate, brings one back without knowing why it lost.</li>
+      <li><b>Your AI can’t wreck it.</b>There is no delete tool. Every change is marked with the app that made it, and can be undone.</li>
+      <li><b>It works by hand too.</b>Add and change cards yourself, with no AI at all.</li>
+    </ul>
+  </section>
+
+  <section class="block" aria-labelledby="where">
+    <h2 id="where">Where it works</h2>
+    <dl class="apps">
+      <dt>Tested</dt><dd>Claude Code, Claude on the web, desktop and phone, and Codex</dd>
+      <dt>Same setup</dt><dd>ChatGPT, Cursor, VS Code with GitHub Copilot, and Gemini CLI</dd>
+      <dt>Any other app</dt><dd>Any MCP app that can add a remote server over HTTP, with sign-in or a key</dd>
+    </dl>
+    <p class="caption">One address works in all of them. <a class="tn-link" href="/connect">See the steps for each app</a>.</p>
+  </section>
+
+  <div class="end">
+    <!--start--><a class="tn-btn tn-btn--primary tn-btn--lg" href="/signup">Get started free</a><!--/start-->
+    <a class="quiet" href="/claude-md">Hilbase vs CLAUDE.md</a>
+  </div>
+</main>
+<footer class="foot">
+  <a href="/">Hilbase</a><a href="/connect">Connect over MCP</a><a href="/claude-md">vs CLAUDE.md</a><a href="/rejected-approaches">Dead ends</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
+</footer>
+</body>
+</html>
