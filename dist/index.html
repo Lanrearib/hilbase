@@ -4417,7 +4417,7 @@ function renderAccount(){
   box.appendChild(h('div', {'class':'set-field'}, [h('label', {'class':'set-label', 'for':'set-cur', text:'Current password'}), cur]));
   box.appendChild(h('div', {'class':'set-field'}, [h('label', {'class':'set-label', 'for':'set-new', text:'New password'}), nxt, h('span', {'class':'hint', text:'Changing it signs you out on your other devices.'})]));
   box.appendChild(h('div', null, [h('button', {'class':'btn primary tn-btn tn-btn--primary', type:'button', text:'Change password', on:{click:function(){
-      api('POST', '/api/password', {current:cur.value, next:nxt.value}).then(function(){ cur.value = nxt.value = ''; setFoot('Password changed. Other devices have been signed out.'); }, function(e){ setFoot(e.message); });
+      api('POST', '/api/password', {current:cur.value, next:nxt.value}).then(function(j){ cur.value = nxt.value = ''; setFoot('Password changed. Other devices have been signed out' + (j && j.disconnected ? ', and your connected AI apps and keys were disconnected: connect them again.' : '.')); }, function(e){ setFoot(e.message); });
     }}})]));
   var pw = h('input', {'class':'tn-input', type:'password', id:'set-delpw', autocomplete:'current-password'});
   box = card(P, 'Delete account', true);

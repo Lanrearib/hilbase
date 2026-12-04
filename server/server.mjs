@@ -81,16 +81,28 @@ export function startServer({ port = Number(process.env.PORT) || 8787, dbFile = 
     if (!a || a.reset < now) { attempts.set(k, { n: 1, reset: now + 10 * 60e3 }); return false; }
     return ++a.n > authLimit;
   }
-  // wrong passwords per account, whatever the address: after 10 in 15 minutes that account's sign-in pauses
-  // (a password reset clears it), so spreading guesses over many addresses does not help
-  const failed = new Map();
+  // wrong passwords: after 10 in 15 minutes for one account from one address, that address may not sign in to it;
+  // after 100 from anywhere, nobody may (so spreading guesses over many addresses does not help). Counting per
+  // address first means a stranger cannot lock the owner out with ten bad guesses. A password reset clears both.
+  const failed = new Map();   // 'email' or 'email|address' -> { n, until }
   const eventQuota = new Map();   // app events per person per hour (see /api/event)
-  const accountLocked = (email) => { const f = failed.get(email); return !!f && f.until > Date.now() && f.n >= 10; };
-  function failedSignIn(email) {
-    const now = Date.now(), f = failed.get(email);
+  const over = (k, max) => { const f = failed.get(k); return !!f && f.until > Date.now() && f.n >= max; };
+  const accountLocked = (email, ip) => over(email + '|' + ipKey(ip), 10) || over(email, 100);
+  function failedSignIn(email, ip) {
+    const now = Date.now();
     if (failed.size > 20000) for (const [key, v] of failed) if (v.until < now) failed.delete(key);
-    if (!f || f.until < now) failed.set(email, { n: 1, until: now + 15 * 60e3 }); else f.n++;
+    for (const k of [email, email + '|' + ipKey(ip)]) { const f = failed.get(k); if (!f || f.until < now) failed.set(k, { n: 1, until: now + 15 * 60e3 }); else f.n++; }
   }
+  function clearFailed(email) { failed.delete(email); for (const k of failed.keys()) if (k.startsWith(email + '|')) failed.delete(k); }
+  const mcpUse = new Map();   // user id -> { n, reset }: AI requests in the last 10 minutes (LIMITS.mcpCalls)
+  function mcpLimited(userId, n) {
+    const now = Date.now(), a = mcpUse.get(userId);
+    if (mcpUse.size > 20000) for (const [key, v] of mcpUse) if (v.reset < now) mcpUse.delete(key);
+    if (!a || a.reset < now) { mcpUse.set(userId, { n, reset: now + 10 * 60e3 }); return n > LIMITS.mcpCalls; }
+    return (a.n += n) > LIMITS.mcpCalls;
+  }
+  // ends this person's live-update streams, so a password change or reset leaves no open stream behind; open pages reconnect
+  const closeStreams = (userId) => { for (const s of streams.get(userId) || []) s.end(); };
   // read per request: pages are small and this keeps dev simple. The site pages share the app's design system:
   // <!--design-system--> becomes design/tokens.css and design/trailnote.css, inline.
   const designCss = () => ['design/tokens.css', 'design/trailnote.css'].map((f) => readFileSync(join(root, f), 'utf8')).join('\n');
@@ -339,6 +351,7 @@ Hilbase keeps the trail of how a decision changed: the question, the options, wh
         if (!user) return send(res, 401, { jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Missing or invalid Hilbase connection key.' } },
           { ...CORS, 'WWW-Authenticate': `Bearer resource_metadata="${baseUrl(req, secure(req))}/.well-known/oauth-protected-resource/mcp"` });
         const msg = await readJson(req);
+        if (mcpLimited(user.id, Array.isArray(msg) ? Math.max(1, msg.length) : 1)) return send(res, 429, { jsonrpc: '2.0', id: null, error: { code: -32000, message: 'Too many requests to Hilbase in the last 10 minutes. Wait a few minutes and try again.' } }, { ...CORS, 'Retry-After': '120' });
         if (Array.isArray(msg) && msg.length > 20) return send(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Send at most 20 requests in one batch.' } }, CORS);
         // which Claude session this is: an id issued at "initialize". No id, or one we do not know,
         // still works, as a session without a name, so older clients keep working.
@@ -380,10 +393,10 @@ Hilbase keeps the trail of how a decision changed: the question, the options, wh
           track(user.id, 'signed up', { route: link ? 'invite link' : allowed.length ? 'invite list' : 'open' });
           if (!user.verified) { checkSent.set(user.id, Date.now()); sendEmail({ to: user.email, ...verifyEmail(publicBase(req) + '/verify?token=' + db.createEmailCheck(user.id)) }); }
         } else {
-          if (accountLocked(email)) return send(res, 429, { error: 'Too many wrong passwords for this account. Wait 15 minutes, or reset your password.' });
+          if (accountLocked(email, ip)) return send(res, 429, { error: 'Too many wrong passwords for this account. Wait 15 minutes, or reset your password.' });
           user = await db.verifyUser(email, password);
-          if (!user) { failedSignIn(email); return send(res, 401, { error: 'That email and password do not match.' }); }
-          failed.delete(email);
+          if (!user) { failedSignIn(email, ip); return send(res, 401, { error: 'That email and password do not match.' }); }
+          failed.delete(email + '|' + ipKey(ip));
           track(user.id, 'signed in');
         }
         markPerson(user.id, isAdmin(user));
@@ -415,7 +428,8 @@ Hilbase keeps the trail of how a decision changed: the question, the options, wh
         await db.setPassword(uid, password);   // signs out every session
         db.setVerified(uid);   // the reset link reached this address, so it is confirmed
         const disconnected = db.revokeAccess(uid);   // and every key and AI app: whoever had the account before keeps no way in
-        const who = db.userById(uid); if (who) failed.delete(who.email);
+        const who = db.userById(uid); if (who) clearFailed(who.email);
+        closeStreams(uid);
         track(uid, 'password reset completed', { disconnected });
         return send(res, 200, { ok: true, disconnected }, { 'Set-Cookie': sessionCookie(req, db.createSession(uid), SESSION_DAYS * 86400) });
       }
@@ -477,7 +491,11 @@ Hilbase keeps the trail of how a decision changed: the question, the options, wh
         if (!(await db.checkUserPassword(user.id, String(b.current || '')))) return send(res, 403, { error: 'The current password is not right.' });
         if (next.length < 10 || next.length > 200) return send(res, 400, { error: 'Use a new password of at least 10 characters.' });
         await db.setPassword(user.id, next, cookieOf(req));
-        return send(res, 200, { ok: true });
+        // as after a reset: every key and AI app is disconnected, so whoever knew the old password keeps no way in
+        const disconnected = db.revokeAccess(user.id);
+        closeStreams(user.id);
+        track(user.id, 'password changed', { disconnected });
+        return send(res, 200, { ok: true, disconnected });
       }
       if (path === '/api/account' && req.method === 'DELETE') {
         const b = await readJson(req);
@@ -566,6 +584,8 @@ Hilbase keeps the trail of how a decision changed: the question, the options, wh
           // Hilbase's own example trail, saved for the first time: its cards were written by Hilbase, not this person,
           // so they get no "added by you" stamps and no history; anything the person changes later is stamped as usual
           const firstExample = at.id === 'example' && !stored;
+          // and nothing the page sent may stand in for those stamps: without this, anyone could save cards "added by" someone else
+          if (firstExample) { delete doc.removed; doc.nodes = doc.nodes.map((n) => { if (!n || typeof n !== 'object' || !n.meta) return n; const { meta, ...rest } = n; return rest; }); }
           const meta = firstExample ? {} : stampChanges(stored, doc, actor);          // who changed what; the client cannot set this
           const events = firstExample ? [] : changeEvents(stored, doc, actor);        // and the same, for the history
           const saved = db.putTree(at.owner, doc, Number(b.baseRev) || 0);

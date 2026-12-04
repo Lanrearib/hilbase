@@ -21,6 +21,7 @@ const abc = 'abcdefghjkmnpqrstuvwxyz23456789', bytes = randomBytes(16);
 const temp = Array.from(bytes, (b) => abc[b % abc.length]).join('').match(/.{4}/g).join('-');
 const db = openDb(file);
 await db.setPassword(u.id, temp);
+const disconnected = db.revokeAccess(u.id);   // and every key and AI app, as after a reset by email
 db.close?.();
 console.log(`Temporary password for ${email}: ${temp}`);
-console.log('They are signed out everywhere. Ask them to sign in with it and change it in the account menu.');
+console.log(`They are signed out everywhere${disconnected ? `, and ${disconnected} connection key${disconnected === 1 ? ' or AI app was' : 's or AI apps were'} disconnected` : ''}. Ask them to sign in with it and change it in the account menu.`);

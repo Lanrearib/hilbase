@@ -25,7 +25,7 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:var(--spa
 <body class="tn">
 <div class="box">
   <a class="tn-brand" href="/"><span class="tn-logo" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><g fill="currentColor" stroke="none"><circle cx="2.6" cy="11.7" r="1.25" opacity=".55"/><circle cx="4.9" cy="8.6" r="1.45" opacity=".72"/><circle cx="7.6" cy="6" r="1.65" opacity=".88"/><circle cx="11.1" cy="3.6" r="2.35"/></g></svg></span>Hilbase</a>
-  <form class="tn-auth" id="f" novalidate>
+  <form class="tn-auth" id="f" method="post" onsubmit="return false" novalidate>
     <h1 class="tn-auth__title" id="title">Sign in</h1>
     <p class="tn-auth__text" id="blurb">Welcome back. Your trails are where you left them.</p>
     <div class="err tn-banner tn-banner--danger" id="err" role="alert" hidden></div>
@@ -87,7 +87,8 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:var(--spa
   /* arriving from an invite link: say what they are joining, keep the invite when switching between sign in and sign up, and join after */
   var jm = /[?&]join=([\w-]{10,64})(?:&|$)/.exec(location.search), join = jm ? jm[1] : null, q = join ? '?join=' + join : '';
   /* arriving from Claude's sign-in: go back to the allow page after, and keep it when switching between sign in and sign up */
-  var nm = /[?&]next=([^&]*)/.exec(location.search), next = nm ? decodeURIComponent(nm[1]) : '';
+  var nm = /[?&]next=([^&]*)/.exec(location.search), next = '';
+  try { next = nm ? decodeURIComponent(nm[1]) : ''; } catch (e) { next = ''; }   /* a malformed address must not stop this script: the form would then send the password in the address */
   if (!/^\/oauth\/authorize\?/.test(next)) next = '';
   if (next && !join) q = '?next=' + encodeURIComponent(next);
   /* arriving from an invite link: always the sign-up form, saying who sent it; the link goes with the sign-up */

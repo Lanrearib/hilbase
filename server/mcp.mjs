@@ -55,7 +55,10 @@ function change(db, user, ctx, ref, notify, fn) {
     const problems = checkData(doc);
     if (problems.length) throw new T.TrailError('That would leave the trail in a bad state: ' + problems[0]);
     const toStore = T.hereStore(db.getTree(acc.owner, acc.id), { ...doc, id: acc.id }, user.id, acc.role === 'owner');   // only this person's "You are here" moves
-    const stored = db.getTree(acc.owner, acc.id);
+    const stored = db.getTree(acc.owner, acc.id), size = JSON.stringify(toStore).length;
+    // one trail stays within what a save by hand can send, so it can always still be edited in the app; shrinking is always allowed
+    if (size > LIMITS.trailBytes && size > (stored ? JSON.stringify(stored).length : 0))
+      throw new T.TrailError('This trail is full: a trail can hold up to 1 MB. Shorten some notes, or start a new trail for the next part.');
     if (db.accountBytes(acc.owner) - (stored ? JSON.stringify(stored).length : 0) + JSON.stringify(toStore).length > LIMITS.accountBytes)
       throw new T.TrailError('This account is full: its trails can hold up to 20 MB in all. Ask the person to delete or shorten some trails.');
     const saved = db.putTree(acc.owner, toStore, baseRev);

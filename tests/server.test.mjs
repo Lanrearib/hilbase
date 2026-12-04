@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import { build } from '../scripts/build.mjs';
 import { startServer } from '../server/server.mjs';
 import { derivedEvents } from '../server/trail.mjs';
-import { setAnalyticsSink } from '../server/analytics.mjs';
+import { setAnalyticsSink, analyticsSnippet } from '../server/analytics.mjs';
+import { LIMITS } from '../server/db.mjs';
 import { setEmailSink } from '../server/email.mjs';
 import { launch, findChrome } from './cdp.mjs';
 
@@ -1978,4 +1979,94 @@ test('search engines: only the public pages are listed, each with one address; r
   assert.match(map.text, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
   const llms = await call(null, 'GET', '/llms.txt');
   assert.equal(llms.status, 200); assert.match(llms.text, /^# Hilbase/); assert.match(llms.text, /\/mcp/);
+});
+
+// ---- security fixes from the review of 2026-12-04, one test each
+const newPerson = async (email) => { const j = jar(); assert.equal((await call(j, 'POST', '/api/signup', { email, password: 'a long enough password' })).status, 200, 'sign up ' + email); return j; };
+const keyFor = async (j) => (await call(j, 'POST', '/api/tokens', { name: 'Claude' })).json.token.secret;
+
+test('ten wrong passwords lock that account only from the address they came from', async () => {
+  const before = process.env.TRAILNOTE_TRUST_PROXY; process.env.TRAILNOTE_TRUST_PROXY = '1';
+  try {
+    await newPerson('locked@sec.example.com');
+    const from = (ip) => ({ 'X-Forwarded-For': ip });
+    for (let i = 0; i < 10; i++) assert.equal((await call(jar(), 'POST', '/api/signin', { email: 'locked@sec.example.com', password: 'wrong guess ' + i }, from('10.9.9.1'))).status, 401);
+    assert.equal((await call(jar(), 'POST', '/api/signin', { email: 'locked@sec.example.com', password: 'a long enough password' }, from('10.9.9.1'))).status, 429, 'the guessing address is paused');
+    assert.equal((await call(jar(), 'POST', '/api/signin', { email: 'locked@sec.example.com', password: 'a long enough password' }, from('10.9.9.2'))).status, 200, 'the owner elsewhere still gets in');
+  } finally { if (before === undefined) delete process.env.TRAILNOTE_TRUST_PROXY; else process.env.TRAILNOTE_TRUST_PROXY = before; }
+});
+
+test('changing the password disconnects every key and AI app', async () => {
+  const p = await newPerson('rekey@sec.example.com'), key = await keyFor(p);
+  assert.equal((await mcp(key, 'tools/list', {})).status, 200);
+  const r = await call(p, 'POST', '/api/password', { current: 'a long enough password', next: 'another long password' });
+  assert.equal(r.status, 200); assert.equal(r.json.disconnected, 1);
+  assert.equal((await mcp(key, 'tools/list', {})).status, 401, 'the old key no longer works');
+  assert.equal((await call(p, 'GET', '/api/tokens')).json.tokens.length, 0);
+});
+
+test('someone removed from a trail cannot join again with the invite link they had', async () => {
+  const own = await newPerson('owner@rejoin.example.com'), mal = await newPerson('mal@rejoin.example.com');
+  assert.equal((await call(own, 'PUT', '/api/trees/rj1', { doc: tree('rj1', 'Rejoin plan', [card('r1', 'Q')]), baseRev: 0 })).status, 200);
+  const token = (await call(own, 'POST', '/api/trees/rj1/invite', { role: 'editor' })).json.invite.token;
+  await joinLink(mal, token);
+  let st = (await call(own, 'POST', '/api/trees/rj1/invite', { role: 'editor' })).json;
+  assert.equal(st.people.length, 1, 'joined');
+  st = (await call(own, 'DELETE', '/api/trees/rj1/people/' + st.people[0].id)).json;
+  assert.notEqual(st.invite.token, token, 'the link changed');
+  await joinLink(mal, token);
+  assert.equal((await call(own, 'POST', '/api/trees/rj1/invite', { role: 'editor' })).json.people.length, 0, 'the old link no longer lets them in');
+  assert.ok(!JSON.stringify((await call(mal, 'GET', '/api/trees')).json).includes('Rejoin plan'));
+});
+
+test('a deleted account leaves no access behind for a new account on the same email', async () => {
+  const own = await newPerson('owner@gone.example.com');
+  assert.equal((await call(own, 'PUT', '/api/trees/gn1', { doc: tree('gn1', 'Gone plan', [card('g1', 'Q')]), baseRev: 0 })).status, 200);
+  const token = (await call(own, 'POST', '/api/trees/gn1/invite', { role: 'editor' })).json.invite.token;
+  const al = await newPerson('al@gone.example.com'); await joinLink(al, token);
+  assert.ok(JSON.stringify((await call(al, 'GET', '/api/trees')).json).includes('Gone plan'));
+  assert.equal((await call(al, 'DELETE', '/api/account', { password: 'a long enough password' })).status, 200);
+  const next = await newPerson('al@gone.example.com');
+  assert.ok(!JSON.stringify((await call(next, 'GET', '/api/trees')).json).includes('Gone plan'), 'the new account inherits nothing');
+});
+
+test('the example trail cannot carry stamps naming someone else', async () => {
+  const p = await newPerson('forger@sec.example.com');
+  const forged = { ...card('x1', 'A card the forger wrote'), meta: { added: { by: 'Bola', uid: 'u_bola', via: 'hand', at: '2026-12-01T00:00:00Z' } } };
+  const r = await call(p, 'PUT', '/api/trees/example', { doc: { ...tree('example', 'Example'), nodes: [forged], removed: [{ id: 'zz', title: 'Fake', by: 'Bola', at: 1764547200000 }] }, baseRev: 0 });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  const t = (await call(p, 'GET', '/api/trees/example')).json.tree;
+  assert.ok(!JSON.stringify(t).includes('Bola'), 'no forged name survives');
+});
+
+test('an AI cannot grow one trail past 1 MB, and the AI route is rate limited', async () => {
+  const p = await newPerson('bulk@sec.example.com'), key = await keyFor(p);
+  const was = LIMITS.trailBytes; LIMITS.trailBytes = 20000;
+  try {
+    await tool(key, 'create_trail', { title: 'Bulk', question: 'Q?' });
+    let full = null;
+    for (let i = 0; i < 30 && !full; i++) { const r = await tool(key, 'add_card', { trail: 'Bulk', title: 'Card ' + i, note: 'x'.repeat(1900) }); if (r.isError) full = r.text; }
+    assert.match(full || '', /trail is full/);
+  } finally { LIMITS.trailBytes = was; }
+  const q = await newPerson('busy@sec.example.com'), qk = await keyFor(q), calls = LIMITS.mcpCalls; LIMITS.mcpCalls = 3;
+  try {
+    for (let i = 0; i < 3; i++) assert.equal((await mcp(qk, 'tools/list', {})).status, 200);
+    const r = await mcp(qk, 'tools/list', {});
+    assert.equal(r.status, 429); assert.match(r.error.message, /Too many requests/);
+  } finally { LIMITS.mcpCalls = calls; }
+});
+
+test('the sign-in page survives a malformed address, and analytics never sends tokens or emails', async () => {
+  const page = (await call(null, 'GET', '/signin?next=%E0')).text;
+  assert.match(page, /<form[^>]*id="f"[^>]*method="post"[^>]*onsubmit="return false"/, 'the form can never send the password in the address');
+  assert.match(page, /try \{ next = nm \? decodeURIComponent/);
+  const before = process.env.POSTHOG_KEY; process.env.POSTHOG_KEY = 'phc_test';
+  try {
+    const src = analyticsSnippet(), fns = src.split('\n').filter((l) => /^function (scrub|clean)\(/.test(l)).join('\n');
+    const clean = new Function(fns + '\nreturn clean;')();
+    const e = clean({ properties: { $current_url: 'https://hilbase.com/signup?join=SECRET123&utm_source=hn', $referrer: 'https://hilbase.com/request?email=a%40b.com', title: 'keep ?join=me' } });
+    assert.equal(e.properties.$current_url, 'https://hilbase.com/signup?join=x&utm_source=hn');
+    assert.equal(e.properties.$referrer, 'https://hilbase.com/request?email=x');
+    assert.equal(e.properties.title, 'keep ?join=me', 'only addresses are touched');
+  } finally { if (before === undefined) delete process.env.POSTHOG_KEY; else process.env.POSTHOG_KEY = before; }
 });

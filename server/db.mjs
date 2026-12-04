@@ -8,7 +8,8 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { hereView } from './trail.mjs';
 
-export const LIMITS = { trees: 200, nodes: 2000, body: 1024 * 1024, tokens: 10, members: 25, accountBytes: 20 * 1024 * 1024 };
+// trailBytes: one trail, however it is written (a save by hand is already held to `body`); mcpCalls: AI requests per person per 10 minutes
+export const LIMITS = { trees: 200, nodes: 2000, body: 1024 * 1024, trailBytes: 1024 * 1024, tokens: 10, members: 25, accountBytes: 20 * 1024 * 1024, mcpCalls: 600 };
 const DAY = 864e5;
 export const SESSION_DAYS = 30;
 export const AGENT_SESSION_DAYS = 14;   // a Claude session's id is forgotten after this long unused
@@ -128,7 +129,12 @@ export function openDb(file) {
     accountBytes(userId) { return q('SELECT COALESCE(SUM(length(doc)), 0) AS n FROM trees WHERE user = ?').get(userId).n; },
     userById(userId) { return publicUser(q('SELECT * FROM users WHERE id = ?').get(userId)); },
     setName(userId, name) { q('UPDATE users SET name = ? WHERE id = ?').run(name, userId); },
-    deleteUser(userId) { q('DELETE FROM users WHERE id = ?').run(userId); },
+    deleteUser(userId) {
+      // memberships are kept by email, so they go too: whoever signs up later with this address must not inherit them
+      const u = q('SELECT email FROM users WHERE id = ?').get(userId);
+      if (u) q('DELETE FROM members WHERE email = ?').run(u.email);
+      q('DELETE FROM users WHERE id = ?').run(userId);
+    },
 
     // ---- browser sessions (the cookie holds the secret; only its hash is stored)
     createSession(userId) {
@@ -575,9 +581,11 @@ export function openDb(file) {
     },
     /** Removes someone. Returns their user id if they have an account, so their open pages can be told. */
     removeMember(ownerId, treeId, key) {
-      const m = q('SELECT m.email, u.id FROM members m LEFT JOIN users u ON u.email = m.email WHERE m.key = ? AND m.owner = ? AND m.tree = ?').get(key, ownerId, treeId);
+      const m = q('SELECT m.email, m.by_link, u.id FROM members m LEFT JOIN users u ON u.email = m.email WHERE m.key = ? AND m.owner = ? AND m.tree = ?').get(key, ownerId, treeId);
       if (!m) return undefined;
       q('DELETE FROM members WHERE key = ?').run(key);
+      // they came in through the invite link and still have it: a new link, so they cannot simply join again
+      if (m.by_link) q('UPDATE invites SET token = ? WHERE owner = ? AND tree = ?').run(randomBytes(18).toString('base64url'), ownerId, treeId);
       return m.id || null;
     },
     leave(user, key) { return q('DELETE FROM members WHERE key = ? AND email = ?').run(key, user.email).changes > 0; },
