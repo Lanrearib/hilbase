@@ -469,6 +469,8 @@ body.settings .stage,body.settings .foot{visibility:hidden}
 .keypanes{display:flex;flex-direction:column;gap:var(--space-4)}
 .keystep{display:flex;flex-direction:column;gap:var(--space-2);font:var(--type-ui-regular)}
 .keystep .keycmd{margin:0}
+.autosetup__where{margin:0;padding-left:var(--space-5);display:flex;flex-direction:column;gap:var(--space-1);font:var(--type-ui-regular);color:var(--muted)}
+.autosetup__where b{color:var(--ink);font-weight:500}
 .okmark{display:grid;place-items:center;width:28px;height:28px;border-radius:var(--radius-full);background:var(--done-bg);color:var(--done);font:600 14px/1 var(--font-sans);flex:none}
 .keyfoot{justify-content:flex-end}
 

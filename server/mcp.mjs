@@ -110,7 +110,7 @@ function call(db, user, ctx, notify, name, a) {
   switch (name) {
     case 'list_trails': {
       const all = db.trailIndex(user), waiting = db.pendingShares(user).length;
-      return (all.length ? all.map((t) => `- "${t.title}" (${t.id}): ${t.cards} cards, last changed ${new Date(t.updated).toISOString().slice(0, 10)}` +
+      return (all.length ? all.map((t) => `- "${t.title}" (${t.id}): ${t.cards} cards, last changed ${new Date(t.updated).toISOString().slice(0, 10)}` + (t.repo ? `, code at ${t.repo}` : '') +
         (t.shared ? `, shared by ${t.shared.owner} (${t.shared.role === 'viewer' ? 'read only' : 'you can edit'})` : t.sharing && t.sharing.people ? `, shared with ${t.sharing.people} ${t.sharing.people === 1 ? 'person' : 'people'}` : '')).join('\n') +
         (isNew(all) ? '\nNone of these has a card yet: this person is just starting. When they talk about a decision, offer to start a trail for it with create_trail.' : '')
         : 'No trails yet: this person is just starting. When they talk about a decision, offer to start a trail for it with create_trail, using their question in their own words.') +
