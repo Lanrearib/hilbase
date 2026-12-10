@@ -63,14 +63,7 @@ After that you can say "log this on Hilbase", "drop that option because…" or "
 
 Every card records who added it and who last changed it, by hand or through Claude, and the app shows that under the card's details. Everything Claude can do, you can also do by hand: the app does not need an AI.
 
-**Claude Code plugin (recommended for Claude Code).** One install connects Hilbase and makes it automatic, with no key to copy:
-
-```bash
-/plugin marketplace add Lanrearib/hilbase
-/plugin install hilbase@hilbase
-```
-
-Then run `/mcp`, choose hilbase and sign in. From then on, every session starts by finding the project's trail (by the repository it is linked to with `set_repo`, or by its title) and reading it. When a session has changed files and logged nothing, Claude is asked once to log any decision or dead end. The plugin is in `plugin/`: the connection, a skill, and the same two hooks as "Add automatic reminders" in the app.
+**Make it automatic.** Connected, an AI app reads Hilbase's own instructions only when it chooses to, so it may wait to be asked. Settings, Connect your AI, gives one line to paste once into the app's standing instructions (Claude's personal preferences, ChatGPT's custom instructions, `~/.claude/CLAUDE.md` for Claude Code). The app reads it at the start of every chat, so it checks the trail and logs by itself.
 
 **So it just works.** Claude reads a project's trail when work on it starts, and logs decisions as they happen, saying in one line what it logged, instead of asking each time. To stop Claude Code asking permission each time it uses Hilbase, add `"mcp__trailnote"` to `permissions.allow` in `~/.claude/settings.json`. In the Claude desktop app, choose "Always allow" the first time each Hilbase action comes up.
 

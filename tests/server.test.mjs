@@ -1442,13 +1442,10 @@ test('in a browser: sign up, make a card, and see Claude\'s change arrive live a
     assert.match(await page.eval(`return document.querySelector('.connect-ways').textContent;`), /claude mcp add --transport http hilbase http:\/\/localhost:\d+\/mcp -s user/, 'the no-key way is offered first');
     const k = /Bearer (tn_[\w-]+)/.exec(cmd)[1];
     await page.key('Escape');
-    // Make it automatic: one line for chat apps' standing instructions, the plugin for Claude Code
-    const auto = () => page.eval(`return document.querySelector('.autosetup').textContent;`);
-    assert.match(await auto(), /personal preferences:I keep my decisions on Hilbase\. When a conversation is about my work, a project or a decision, check my Hilbase trail/);
-    await page.eval(`[...document.querySelectorAll('.autosetup .tn-tab')].find((b) => b.textContent === 'Claude Code').click();`);
-    assert.match(await auto(), /\/plugin marketplace add Lanrearib\/hilbase\n\/plugin install hilbase@hilbase/);
-    await page.eval(`[...document.querySelectorAll('.autosetup .tn-tab')].find((b) => b.textContent === 'ChatGPT').click();`);
-    assert.match(await auto(), /custom instructions:I keep my decisions on Hilbase/);
+    // Make it automatic: one line for every app's standing instructions, and where each app keeps them
+    const auto = await page.eval(`return document.querySelector('.autosetup').textContent;`);
+    assert.match(auto, /^I keep my decisions on Hilbase\. When a conversation is about my work, a project or a decision, check my Hilbase trail/);
+    assert.match(auto, /Claude: Settings, personal preferences/); assert.match(auto, /Claude Code: ~\/\.claude\/CLAUDE\.md/);
 
     assert.match((await tool(k, 'show_trail', { trail: 'My first trail', detail: 'full' })).text, /Take the new job\? \[idea, Open\]/, 'Claude sees what the browser saved');
     await tool(k, 'add_card', { trail: 'My first trail', title: 'Ask for the salary in writing', parent: 'Take the new job' });

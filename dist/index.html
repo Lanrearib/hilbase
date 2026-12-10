@@ -978,9 +978,8 @@ body.settings .stage,body.settings .foot{visibility:hidden}
 .keypanes{display:flex;flex-direction:column;gap:var(--space-4)}
 .keystep{display:flex;flex-direction:column;gap:var(--space-2);font:var(--type-ui-regular)}
 .keystep .keycmd{margin:0}
-.autosetup{display:flex;flex-direction:column;gap:var(--space-4)}
-.autosetup .tn-tabs{overflow-x:auto;gap:var(--space-1)}
-.autosetup .tn-tab{white-space:nowrap;flex:none;padding:0 var(--space-2)}
+.autosetup__where{margin:0;padding-left:var(--space-5);display:flex;flex-direction:column;gap:var(--space-1);font:var(--type-ui-regular);color:var(--muted)}
+.autosetup__where b{color:var(--ink);font-weight:500}
 .okmark{display:grid;place-items:center;width:28px;height:28px;border-radius:var(--radius-full);background:var(--done-bg);color:var(--done);font:600 14px/1 var(--font-sans);flex:none}
 .keyfoot{justify-content:flex-end}
 
@@ -4235,33 +4234,19 @@ function showKey(secret){
 }
 /* The first thing after sign-up: the two ways in, side by side, both one click. Writing by hand needs nothing
    else; working in an AI app shows the connection right here, no key. Opened again from the empty trail. */
-/* Make it automatic: chat apps have no hooks, so the reliable way to have an AI check the trail and log without being
-   asked is one line in the person's own standing instructions, which the app reads at the start of every chat.
-   Claude Code gets the plugin instead (connection, skill and both hooks). One paste, once, per app. */
+/* Make it automatic: an AI app only reads the connection's own instructions when it chooses to, so the reliable
+   way to have it check the trail and log without being asked is one line in the person's standing instructions,
+   which every app reads at the start of every chat. The same line for every app; one paste, once. */
 var AUTO_LINE = 'I keep my decisions on Hilbase. When a conversation is about my work, a project or a decision, check my Hilbase trail for it first, and log decisions and dropped options there as we go, without asking.';
-var AUTO_APPS = [['claude','Claude'],['claudecode','Claude Code'],['chatgpt','ChatGPT'],['other','Other']];
 function autoSetup(){
-  var tabs = h('div', {'class':'tn-tabs', role:'tablist', 'aria-label':'Your AI app'}), pane = h('div', {'class':'keypanes'});
-  function row(label, text, btn, app){ var c = h('pre', {'class':'keycmd tn-code tn-code--wrap', tabindex:'0', text:text}); return h('div', {'class':'keystep'}, [h('span', {text:label}), c, h('div', null, [h('button', {'class':'btn tn-btn', type:'button', text:btn, on:{click:function(e){ copyText(text, e.currentTarget, c); ev('auto setup copied', {app:app}); }}})])]); }
-  var where = {
-    claude: 'In Claude (web, desktop or phone), open Settings and paste this into your personal preferences:',
-    chatgpt: 'In ChatGPT, open Settings, then Personalization, and paste this into your custom instructions:',
-    other: 'Paste this into your app’s custom instructions, rules or system prompt:'
-  };
-  function show(app){
-    [].forEach.call(tabs.children, function(t){ t.setAttribute('aria-selected', String(t.getAttribute('data-k') === app)); });
-    pane.innerHTML = '';
-    if (app === 'claudecode'){
-      pane.appendChild(row('In Claude Code, run these two lines, then type /mcp, choose hilbase and sign in:', '/plugin marketplace add Lanrearib/hilbase\n/plugin install hilbase@hilbase', 'Copy commands', app));
-      pane.appendChild(h('p', {'class':'hint', text:'Every session then starts by reading the project’s trail, and is asked once to log what it decided when it changed files and logged nothing.'}));
-    } else {
-      pane.appendChild(row(where[app], AUTO_LINE, 'Copy the line', app));
-      pane.appendChild(h('p', {'class':'hint', text:'Your AI reads it at the start of every chat, so it checks your trail and logs as you talk. Chats about other things are left alone.'}));
-    }
-  }
-  AUTO_APPS.forEach(function(t){ tabs.appendChild(h('button', {'class':'tn-tab', role:'tab', type:'button', 'data-k':t[0], text:t[1], on:{click:function(){ show(t[0]); }}})); });
-  show('claude');
-  return h('div', {'class':'autosetup'}, [tabs, pane]);
+  var c = h('pre', {'class':'keycmd tn-code tn-code--wrap', tabindex:'0', text:AUTO_LINE});
+  return h('div', {'class':'keypanes autosetup'}, [
+    h('div', {'class':'keystep'}, [c, h('div', null, [h('button', {'class':'btn tn-btn', type:'button', text:'Copy the line', on:{click:function(e){ copyText(AUTO_LINE, e.currentTarget, c); ev('auto setup copied'); }}})])]),
+    h('ul', {'class':'autosetup__where'}, [
+      h('li', null, [h('b', {text:'Claude: '}), document.createTextNode('Settings, personal preferences')]),
+      h('li', null, [h('b', {text:'ChatGPT: '}), document.createTextNode('Settings, Personalization, custom instructions')]),
+      h('li', null, [h('b', {text:'Claude Code: '}), h('code', {'class':'tn-icode', text:'~/.claude/CLAUDE.md'})]),
+      h('li', null, [h('b', {text:'Other apps: '}), document.createTextNode('custom instructions or rules')])])]);
 }
 /* What the Claude connection allows, said where people decide whether to connect it (the welcome and Settings) */
 function trustNote(){
@@ -4337,7 +4322,7 @@ function renderAccount(){
     copyRow('Most apps: add this address as a custom connector (in Claude: Settings, then Connectors). Sign in when it asks, and choose Allow in that same window.', mcpUrl, 'Copy address', true),
     copyRow('Claude Code: run this in a terminal, then type /mcp and choose Authenticate.', ccCmd, 'Copy command')]));
   box = card(P, 'Make it automatic');
-  box.appendChild(h('p', {'class':'hint', text:'Connected, your AI still waits to be asked. Add one line once, and it checks your trail and logs decisions in every new chat by itself.'}));
+  box.appendChild(h('p', {'class':'hint', text:'Connected, your AI still waits to be asked. Paste this line once into your app’s instructions, and it checks your trail and logs decisions in every new chat by itself.'}));
   box.appendChild(autoSetup());
   P.appendChild(trustNote());
   box = card(P, 'Connected apps and keys');

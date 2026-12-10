@@ -14,7 +14,6 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
 
 const QUIET_MINUTES = 30;
 const mode = process.argv[2];
@@ -30,27 +29,12 @@ const LOGGED = /"type":"tool_use"[^\n]*"name":"mcp__[^"]*__(add_card|add_cards|d
 function input() {
   try { return JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { return {}; }
 }
-// The web address of the git repository in dir (origin), or '' outside one.
-function repoOf(dir) {
-  try {
-    const r = spawnSync('git', ['-C', dir, 'config', '--get', 'remote.origin.url'], { encoding: 'utf8', timeout: 2000 });
-    const url = (r.stdout || '').trim().replace(/\.git$/, '');
-    const ssh = /^git@([^:]+):(.+)$/.exec(url);
-    if (ssh) return `https://${ssh[1]}/${ssh[2]}`;
-    return /^https?:\/\//.test(url) ? url.replace(/\/\/[^@/]+@/, '//') : '';
-  } catch { return ''; }
-}
 function out(obj) { process.stdout.write(JSON.stringify(obj)); }
 
 if (mode === 'start') {
-  // With no trail named (the Claude Code plugin), find it by the repository the session runs in.
-  const repo = trail ? '' : repoOf(input().cwd || process.cwd());
-  const find = trail ? '' :
-    `Find this project's trail first with list_trails${repo ? `: the one whose code is at ${repo}, otherwise the one whose title matches this project` : ', by a title that matches this project'}. ` +
-    'If none matches, do not make one now: when the first real decision comes up, offer once to start a trail for this project with create_trail, and link it with set_repo. ';
   const say =
-    (trail ? `This project keeps its decisions on ${named}. ` : 'This person keeps their decisions on Hilbase. ' + find) +
-    'Before choosing an approach, a library or a design, read the trail: changes_since if you have read it before in this session, otherwise the short show_trail. ' +
+    `This project keeps its decisions on ${named}. Before choosing an approach, a library or a design, ` +
+    'read it: changes_since if you have read it before in this session, otherwise the short show_trail. ' +
     'If an option was dropped, say so with its reason instead of proposing it again. ' +
     'When a decision is made or an approach is abandoned, log it there in the moment.';
   // What each tool reads from a session-start hook, per its own documentation (read 2026-11-30).

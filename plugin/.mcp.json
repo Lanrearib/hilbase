@@ -1,5 +1,0 @@
-{
-  "mcpServers": {
-    "hilbase": { "type": "http", "url": "https://hilbase.com/mcp" }
-  }
-}
