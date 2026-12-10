@@ -469,6 +469,9 @@ body.settings .stage,body.settings .foot{visibility:hidden}
 .keypanes{display:flex;flex-direction:column;gap:var(--space-4)}
 .keystep{display:flex;flex-direction:column;gap:var(--space-2);font:var(--type-ui-regular)}
 .keystep .keycmd{margin:0}
+.autosetup{display:flex;flex-direction:column;gap:var(--space-4)}
+.autosetup .tn-tabs{overflow-x:auto;gap:var(--space-1)}
+.autosetup .tn-tab{white-space:nowrap;flex:none;padding:0 var(--space-2)}
 .okmark{display:grid;place-items:center;width:28px;height:28px;border-radius:var(--radius-full);background:var(--done-bg);color:var(--done);font:600 14px/1 var(--font-sans);flex:none}
 .keyfoot{justify-content:flex-end}
 

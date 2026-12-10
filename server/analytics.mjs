@@ -38,6 +38,7 @@ export const APP_EVENTS = {
   'sticker removed': { kind: STICK },
   'view given': { status: STATUS },
   'link added': {},
+  'auto setup copied': { app: ['claude', 'claudecode', 'chatgpt', 'other'] },
   'code added': { count: 'n' },
   'view switched': { view: VIEWS },
   'fold used': { choice: ['levels', 'all', 'finished'], levels: 'n' },

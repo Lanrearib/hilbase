@@ -978,6 +978,9 @@ body.settings .stage,body.settings .foot{visibility:hidden}
 .keypanes{display:flex;flex-direction:column;gap:var(--space-4)}
 .keystep{display:flex;flex-direction:column;gap:var(--space-2);font:var(--type-ui-regular)}
 .keystep .keycmd{margin:0}
+.autosetup{display:flex;flex-direction:column;gap:var(--space-4)}
+.autosetup .tn-tabs{overflow-x:auto;gap:var(--space-1)}
+.autosetup .tn-tab{white-space:nowrap;flex:none;padding:0 var(--space-2)}
 .okmark{display:grid;place-items:center;width:28px;height:28px;border-radius:var(--radius-full);background:var(--done-bg);color:var(--done);font:600 14px/1 var(--font-sans);flex:none}
 .keyfoot{justify-content:flex-end}
 
@@ -4232,6 +4235,34 @@ function showKey(secret){
 }
 /* The first thing after sign-up: the two ways in, side by side, both one click. Writing by hand needs nothing
    else; working in an AI app shows the connection right here, no key. Opened again from the empty trail. */
+/* Make it automatic: chat apps have no hooks, so the reliable way to have an AI check the trail and log without being
+   asked is one line in the person's own standing instructions, which the app reads at the start of every chat.
+   Claude Code gets the plugin instead (connection, skill and both hooks). One paste, once, per app. */
+var AUTO_LINE = 'I keep my decisions on Hilbase. When a conversation is about my work, a project or a decision, check my Hilbase trail for it first, and log decisions and dropped options there as we go, without asking.';
+var AUTO_APPS = [['claude','Claude'],['claudecode','Claude Code'],['chatgpt','ChatGPT'],['other','Other']];
+function autoSetup(){
+  var tabs = h('div', {'class':'tn-tabs', role:'tablist', 'aria-label':'Your AI app'}), pane = h('div', {'class':'keypanes'});
+  function row(label, text, btn, app){ var c = h('pre', {'class':'keycmd tn-code tn-code--wrap', tabindex:'0', text:text}); return h('div', {'class':'keystep'}, [h('span', {text:label}), c, h('div', null, [h('button', {'class':'btn tn-btn', type:'button', text:btn, on:{click:function(e){ copyText(text, e.currentTarget, c); ev('auto setup copied', {app:app}); }}})])]); }
+  var where = {
+    claude: 'In Claude (web, desktop or phone), open Settings and paste this into your personal preferences:',
+    chatgpt: 'In ChatGPT, open Settings, then Personalization, and paste this into your custom instructions:',
+    other: 'Paste this into your app’s custom instructions, rules or system prompt:'
+  };
+  function show(app){
+    [].forEach.call(tabs.children, function(t){ t.setAttribute('aria-selected', String(t.getAttribute('data-k') === app)); });
+    pane.innerHTML = '';
+    if (app === 'claudecode'){
+      pane.appendChild(row('In Claude Code, run these two lines, then type /mcp, choose hilbase and sign in:', '/plugin marketplace add Lanrearib/hilbase\n/plugin install hilbase@hilbase', 'Copy commands', app));
+      pane.appendChild(h('p', {'class':'hint', text:'Every session then starts by reading the project’s trail, and is asked once to log what it decided when it changed files and logged nothing.'}));
+    } else {
+      pane.appendChild(row(where[app], AUTO_LINE, 'Copy the line', app));
+      pane.appendChild(h('p', {'class':'hint', text:'Your AI reads it at the start of every chat, so it checks your trail and logs as you talk. Chats about other things are left alone.'}));
+    }
+  }
+  AUTO_APPS.forEach(function(t){ tabs.appendChild(h('button', {'class':'tn-tab', role:'tab', type:'button', 'data-k':t[0], text:t[1], on:{click:function(){ show(t[0]); }}})); });
+  show('claude');
+  return h('div', {'class':'autosetup'}, [tabs, pane]);
+}
 /* What the Claude connection allows, said where people decide whether to connect it (the welcome and Settings) */
 function trustNote(){
   return h('div', {'class':'trustnote'}, [
@@ -4251,7 +4282,7 @@ function showWelcome(claudeFirst){
     copyRow('Claude Code: run this in a terminal, then type /mcp in Claude Code and choose Authenticate.', ccCmd, 'Copy command'),
     h('p', {'class':'hint'}, [h('a', {'class':'tn-link', href:'/connect', target:'_blank', rel:'noopener', text:'Steps for ChatGPT, Codex, Cursor and other apps'})]),
     trustNote(),
-    h('p', {'class':'hint', text:'Then say “start a Hilbase trail for …” or “log this on Hilbase” in a conversation. If your organisation turns custom connectors off, Settings has a connection key instead.'}),
+    h('p', {'class':'hint', text:'Then make it automatic, so your AI checks and logs without being asked: Settings, then Connect your AI. If your organisation turns custom connectors off, Settings has a connection key there too.'}),
     h('div', {'class':'tn-dialog__foot keyfoot'}, [h('button', {'class':'btn tn-btn', type:'button', text:'Back', on:{click:function(){ show(false); }}}), h('button', {'class':'btn primary tn-btn tn-btn--primary', type:'button', text:'Done', on:{click:done}})])]);
   var choose = h('div', {'class':'keypanes'}, [
     h('button', {'class':'welcome-way welcome-way--example', type:'button', on:{click:function(){ closeShare(); openExample(); }}}, [h('span', {'class':'welcome-way__title', text:'See an example trail'}), h('span', {'class':'welcome-way__text', text:'A PhD application, with the options dropped and why.'})]),
@@ -4305,6 +4336,9 @@ function renderAccount(){
   box.appendChild(h('div', {'class':'keypanes connect-ways'}, [
     copyRow('Most apps: add this address as a custom connector (in Claude: Settings, then Connectors). Sign in when it asks, and choose Allow in that same window.', mcpUrl, 'Copy address', true),
     copyRow('Claude Code: run this in a terminal, then type /mcp and choose Authenticate.', ccCmd, 'Copy command')]));
+  box = card(P, 'Make it automatic');
+  box.appendChild(h('p', {'class':'hint', text:'Connected, your AI still waits to be asked. Add one line once, and it checks your trail and logs decisions in every new chat by itself.'}));
+  box.appendChild(autoSetup());
   P.appendChild(trustNote());
   box = card(P, 'Connected apps and keys');
   box.appendChild(h('p', {'class':'hint', text:'Removing one disconnects it. Where an app can’t sign in, for example when an organisation turns custom connectors off, use a connection key instead.'}));
