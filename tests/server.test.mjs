@@ -861,7 +861,8 @@ test('every log ends with a link to the card it touched, and the ready-made prom
   const ins = (await mcp(k, 'initialize', { protocolVersion: '2025-06-18' })).result;
   assert.deepEqual(ins.capabilities.prompts, {});
   assert.match(ins.instructions, /Never ask the person to re-explain/); assert.match(ins.instructions, /You dropped Berlin on 14 Oct/);
-  assert.match(ins.instructions, /log it on the spot without asking/); assert.match(ins.instructions, /ending with the link the tool returns/);
+assert.ok(ins.instructions.indexOf('log it on the spot') < 600, 'the logging habit comes first, before anything an app might cut');
+    assert.match(ins.instructions, /log it on the spot without asking/); assert.match(ins.instructions, /ending with the link the tool returns/);
   assert.ok(!/other Claude sessions/.test(ins.instructions), 'neutral about which AI');
 
   // prompts
@@ -893,6 +894,7 @@ test('in a code project: cards carry code, the trail its repository, and changes
   let r = await tool(key, 'set_repo', { trail: 'Widgets API', repo: 'https://github.com/acme/widgets.git' });
   assert.match(r.text, /linked to https:\/\/github.com\/acme\/widgets:/);
   assert.equal((await tool(key, 'set_repo', { trail: 'Widgets API', repo: 'acme/widgets' })).isError, true, 'a repository needs its web address');
+  assert.match((await tool(key, 'list_trails', {})).text, /"Widgets API" \(\w+\): [^\n]*, code at https:\/\/github.com\/acme\/widgets/, 'list_trails names the repository, so a session can find the trail by it');
   await tool(key, 'add_card', { trail: 'Widgets API', title: 'Redis', code: ['3f9a2c1d', '#42', '#42', ' src/session.js:12 '] });
   let full = (await tool(key, 'show_trail', { trail: 'Widgets API', detail: 'full' })).text;
   assert.match(full, /Repository: https:\/\/github.com\/acme\/widgets\n/);
@@ -1928,7 +1930,11 @@ test('app directories: every tool has a title and says whether it only reads or 
     assert.equal(typeof t.annotations.readOnlyHint, 'boolean'); assert.equal(typeof t.annotations.destructiveHint, 'boolean');
   }
   assert.deepEqual(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort(), ['changes_since', 'list_trails', 'show_trail', 'trail_diagram']);
-  assert.ok(tools.filter((t) => !t.annotations.readOnlyHint).every((t) => t.annotations.destructiveHint), 'every tool that writes says so');
+  // MCP spec: destructive means it may change or overwrite what is there; tools that only add are not, so apps do not ask before every log
+  assert.deepEqual(tools.filter((t) => !t.annotations.readOnlyHint && !t.annotations.destructiveHint).map((t) => t.name).sort(), ['add_card', 'add_cards', 'create_trail', 'link_cards', 'record_event', 'send_feedback']);
+  for (const name of ['update_card', 'set_repo', 'drop_option', 'settle', 'move_card']) assert.equal(tools.find((t) => t.name === name).annotations.destructiveHint, true, name);
+  // the tools that log say what they are for, so an app that shows only names and descriptions still finds them
+  for (const name of ['add_card', 'add_cards', 'drop_option', 'settle', 'record_event']) assert.match(tools.find((t) => t.name === name).description, /^(Logs|Records)/, name);
   assert.ok(!tools.some((t) => /delete|remove_trail/.test(t.name)), 'no tool deletes');
   // descriptions say what a tool does, never how the AI should behave (the directory's rule)
   for (const t of tools) assert.doesNotMatch(JSON.stringify([t.description, t.inputSchema]), /\b(call it|use \w+ instead|never |only with their OK|start here|read this before)/i, t.name);

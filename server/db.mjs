@@ -492,10 +492,10 @@ export function openDb(file) {
     declineShare(user, key) { return q('DELETE FROM members WHERE key = ? AND email = ? AND accepted = 0').run(key, user.email).changes > 0; },
     /** Every trail this person can open, without loading any of them: id, title, card count, when, and how it is shared. */
     trailIndex(user) {
-      const own = q("SELECT id, json_extract(doc, '$.title') AS title, json_array_length(doc, '$.nodes') AS cards, updated, (SELECT COUNT(*) FROM members m WHERE m.owner = trees.user AND m.tree = trees.id) AS people FROM trees WHERE user = ? ORDER BY updated DESC").all(user.id)
-        .map((r) => ({ id: r.id, title: r.title || 'Untitled trail', cards: r.cards || 0, updated: r.updated, ...(r.people ? { sharing: { people: r.people } } : {}) }));
-      const theirs = q("SELECT m.key, m.role, m.owner, json_extract(t.doc, '$.title') AS title, json_array_length(t.doc, '$.nodes') AS cards, t.updated, u.name, u.email FROM members m JOIN trees t ON t.user = m.owner AND t.id = m.tree JOIN users u ON u.id = m.owner WHERE m.email = ?" + shareOk(user, 'm.') + ' ORDER BY t.updated DESC').all(user.email)
-        .map((r) => ({ id: r.key, title: r.title || 'Untitled trail', cards: r.cards || 0, updated: r.updated, shared: { role: r.role, owner: r.name || nameFrom(r.email), ownerId: r.owner } }));
+      const own = q("SELECT id, json_extract(doc, '$.title') AS title, json_extract(doc, '$.repo') AS repo, json_array_length(doc, '$.nodes') AS cards, updated, (SELECT COUNT(*) FROM members m WHERE m.owner = trees.user AND m.tree = trees.id) AS people FROM trees WHERE user = ? ORDER BY updated DESC").all(user.id)
+        .map((r) => ({ id: r.id, title: r.title || 'Untitled trail', cards: r.cards || 0, updated: r.updated, ...(r.repo ? { repo: r.repo } : {}), ...(r.people ? { sharing: { people: r.people } } : {}) }));
+      const theirs = q("SELECT m.key, m.role, m.owner, json_extract(t.doc, '$.title') AS title, json_extract(t.doc, '$.repo') AS repo, json_array_length(t.doc, '$.nodes') AS cards, t.updated, u.name, u.email FROM members m JOIN trees t ON t.user = m.owner AND t.id = m.tree JOIN users u ON u.id = m.owner WHERE m.email = ?" + shareOk(user, 'm.') + ' ORDER BY t.updated DESC').all(user.email)
+        .map((r) => ({ id: r.key, title: r.title || 'Untitled trail', cards: r.cards || 0, updated: r.updated, ...(r.repo ? { repo: r.repo } : {}), shared: { role: r.role, owner: r.name || nameFrom(r.email), ownerId: r.owner } }));
       return own.concat(theirs);
     },
     /** Everyone with an account who can open this tree, and the id each of them knows it by. */

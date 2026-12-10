@@ -1,0 +1,13 @@
+{
+  "name": "hilbase",
+  "owner": { "name": "Hilbase", "url": "https://hilbase.com" },
+  "metadata": { "description": "Hilbase for Claude Code: your decisions, options and dead ends, kept on a trail as you work." },
+  "plugins": [
+    {
+      "name": "hilbase",
+      "source": "./plugin",
+      "description": "Connects Hilbase and makes it automatic: Claude reads the project's trail when a session starts and logs decisions and dead ends as they happen.",
+      "category": "productivity"
+    }
+  ]
+}
